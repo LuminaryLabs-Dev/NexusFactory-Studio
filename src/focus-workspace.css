@@ -10,7 +10,7 @@
 .focus-workspace .focus-exit{display:block}
 .focus-workspace .forge-header,.focus-workspace .sidebar,.focus-workspace .inspector,.focus-workspace .forge-footer,.focus-workspace .panel-reopen,.focus-workspace .stage-tools{display:none!important}
 .focus-workspace .forge-layout{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
-.focus-workspace .workspace{height:100dvh;min-height:0;border:0;border-radius:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+.focus-workspace .workspace{height:100dvh;min-height:0;border:0;border-radius:0;grid-template-rows:auto minmax(0,1fr) auto auto auto}
 .focus-workspace .stage-header{padding:8px 14px;background:#071421e8}
 .focus-workspace .global-search{display:none}
 .focus-workspace .stage-title{margin:0}
