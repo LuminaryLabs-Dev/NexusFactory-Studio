@@ -44,3 +44,15 @@
  .panel-reopen-library{left:8px}.panel-reopen-inspector{right:8px}
 }
 @media(prefers-reduced-motion:reduce){.is-generating .viewport-shell::after{animation:none;display:none}}
+
+/* Keep non-output controls compact and secondary by default. */
+.forge-layout{grid-template-columns:minmax(150px,15%) minmax(0,1fr) minmax(260px,21%);gap:6px;padding:8px}
+.sidebar,.inspector{padding:8px}
+.field{margin:7px 0 8px}
+.challenge-details{margin-top:8px;border:1px solid #28495d;border-radius:6px;background:#091a28}
+.challenge-details>summary{list-style:none;cursor:pointer;padding:8px 10px;color:#9eb9ca;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.challenge-details>summary::-webkit-details-marker{display:none}
+.challenge-details>summary::after{content:"+";float:right;color:var(--forge-cyan)}
+.challenge-details[open]>summary::after{content:"−"}
+.challenge-details .challenge-panel{margin:0;border:0;border-top:1px solid #28495d;border-radius:0}
+@media(max-width:1150px){.forge-layout{grid-template-columns:minmax(145px,17%) minmax(0,1fr) minmax(250px,25%)}}
