@@ -8,7 +8,7 @@
 .library-collapsed .panel-reopen-library,.inspector-collapsed .panel-reopen-inspector{display:block}
 .focus-exit{top:12px;right:14px;padding:8px 12px;border-radius:7px;font-size:11px}
 .focus-workspace .focus-exit{display:block}
-.focus-workspace .forge-header,.focus-workspace .sidebar,.focus-workspace .inspector,.focus-workspace .forge-footer{display:none!important}
+.focus-workspace .forge-header,.focus-workspace .sidebar,.focus-workspace .inspector,.focus-workspace .forge-footer,.focus-workspace .panel-reopen,.focus-workspace .stage-tools{display:none!important}
 .focus-workspace .forge-layout{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
 .focus-workspace .workspace{height:100dvh;min-height:0;border:0;border-radius:0;grid-template-rows:auto minmax(0,1fr) auto auto}
 .focus-workspace .stage-header{padding:8px 14px;background:#071421e8}
