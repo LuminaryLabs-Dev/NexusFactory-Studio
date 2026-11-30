@@ -1,3 +1,5 @@
+import { createBatchUI, artifactThumbnail } from "./batch-ui.js";
+import { createForge, decorateCard, decorateCategory } from "./forge-ui.js";
 import { RegistryHost } from "./registry-host.js";
 import { RuntimeHost } from "./runtime-host.js";
 import { deriveEditorModel } from "./editor-contract.js";
@@ -35,11 +37,30 @@ let generating = false;
 let pendingGenerate = false;
 let recent = readList(STORAGE.recent);
 let favorites = readList(STORAGE.favorites);
+let selectionRevision = 0;
+const thumbnails = new Map();
+const forge = createForge({
+  catalog: () => registry.listKits(),
+  selectLibrary: () => { selectedCategory = "All"; elements.search.value = ""; renderNavigation(); renderCatalog(); elements.search.focus(); },
+  restore: async (record) => { const available = registry.getKit(record.kitId); if (!available || (String(available.version ?? "") !== record.version || (record.fingerprint && record.fingerprint !== available.contentFingerprint))) throw new Error("Saved recipe requires its original Kit version."); await selectKit(record.kitId, record); },
+  viewer: () => viewerHost.viewer
+});
+
+async function renderThumbnail(m,a){
+  const image=artifactThumbnail(a);if(image)return image;
+  if(m.editor?.preview!=="mesh-3d")return null;
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;width:256px;height:192px;pointer-events:none';document.body.append(host);let view;try{view=new Mesh3DViewer(host);view.show(a);const blob=await view.snapshot('image/png');return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}finally{view?.dispose();host.remove();}
+}
+const batch = createBatchUI({registry,context:()=>currentManifest&&currentModel?{manifest:currentManifest,params:collectParams(),seed:currentSeed(),formats:[...currentModel.exportFormats]}:null,restore:record=>selectKit(record.kitId,record),download:triggerDownload,record:(m,a,v)=>forge.recordBatch(m,a,v),renderMeshThumbnail:renderThumbnail});
+let galleryRevision=0;
+async function generateGallery(){
+  const token=++galleryRevision,button=$("forge-gallery"),status=$("gallery-status");button.disabled=true;let passed=0,failed=0;let entries=[];try{entries=registry.listKits();for(const m of entries){if(token!==galleryRevision)return;try{const artifact=await runtime.generate(m.id,{seed:`${m.id}:gallery`,params:{}});const validation=await runtime.validate(m.id,artifact);if(!validation.valid)throw Error('Invalid artifact');const thumb=await renderThumbnail(m,artifact);if(token!==galleryRevision)return;if(!thumb)throw Error('Preview not supported');thumbnails.set(m.id,thumb);passed++;renderCatalog();}catch{failed++;}status.textContent=`${passed}/${entries.length} previews · ${failed} unavailable`;await new Promise(r=>setTimeout(r,0));}}finally{button.disabled=false;}}
+$("forge-gallery").addEventListener("click",()=>generateGallery().catch(showError));
 
 elements["registry-url"].value = new URLSearchParams(location.search).get("registry") ?? DEFAULT_REGISTRY;
 
 function readList(key) { try { return JSON.parse(localStorage.getItem(key) ?? "[]").filter(Boolean); } catch { return []; } }
-function saveList(key, values) { localStorage.setItem(key, JSON.stringify(values)); }
+function saveList(key, values) { try { localStorage.setItem(key, JSON.stringify(values)); } catch {} }
 function setStatus(text, error = false) { elements["artifact-bar"].textContent = text; elements["artifact-bar"].classList.toggle("error", error); }
 function diagnostics(value) { elements.diagnostics.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); }
 function uniqueExisting(ids) { const existing = new Set(registry.listKits().map((kit) => kit.id)); return ids.filter((id, index) => existing.has(id) && ids.indexOf(id) === index); }
@@ -54,7 +75,7 @@ function updateFavorite() { if (!currentManifest) { elements.favorite.hidden = t
 function navButton(label, category, count) {
   const node = document.createElement("button"); node.className = `nav-button${selectedCategory === category ? " active" : ""}`; node.dataset.category = category;
   const text = document.createElement("span"); text.textContent = label; const badge = document.createElement("span"); badge.className = "count"; badge.textContent = count;
-  node.append(text, badge); node.addEventListener("click", () => { selectedCategory = category; elements.search.value = ""; renderNavigation(); renderCatalog(); }); return node;
+  node.append(text, badge); decorateCategory(node, category); node.addEventListener("click", () => { selectedCategory = category; elements.search.value = ""; renderNavigation(); renderCatalog(); }); return node;
 }
 function renderNavigation() {
   const kits = registry.listKits(); const fragment = document.createDocumentFragment();
@@ -72,7 +93,7 @@ function visibleKits() {
 function renderCatalog() {
   const entries = visibleKits(); const fragment = document.createDocumentFragment();
   if (!entries.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.style.position = "static"; empty.style.padding = "22px 4px"; empty.textContent = elements.search.value ? "No generators found." : "Nothing here yet."; fragment.append(empty); }
-  for (const entry of entries) { const item = document.createElement("button"); item.className = `generator-card${currentManifest?.id === entry.id ? " active" : ""}`; const title = document.createElement("strong"); title.textContent = entry.title; const meta = document.createElement("span"); meta.textContent = entry.category; item.append(title, meta); item.addEventListener("click", () => selectKit(entry.id)); fragment.append(item); }
+  for (const entry of entries) { const item = document.createElement("button"); item.className = `generator-card${currentManifest?.id === entry.id ? " active" : ""}`; const title = document.createElement("strong"); title.textContent = entry.title; const meta = document.createElement("span"); meta.textContent = entry.category; item.append(title, meta); decorateCard(item, entry.category); if(thumbnails.has(entry.id)){const img=document.createElement("img");img.className="kit-thumbnail";img.src=thumbnails.get(entry.id);img.alt="Generated preview";item.replaceChild(img,item.firstChild);} item.addEventListener("click", () => selectKit(entry.id)); fragment.append(item); }
   elements.catalog.replaceChildren(fragment);
 }
 
@@ -88,7 +109,7 @@ function makeField(param, container) {
   let input;
   if (isChoiceParameter(param)) { input = document.createElement("select"); for (const option of choiceOptions(param)) { const node = document.createElement("option"); node.value = option.value; node.textContent = option.label; input.appendChild(node); } input.value = String(param.default ?? input.options[0]?.value ?? ""); const update = () => { value.textContent = labelForValue(param, input); scheduleGenerate(); }; input.addEventListener("change", update); }
   else { input = document.createElement("input"); input.type = "range"; input.min = param.minimum; input.max = param.maximum; input.step = param.step ?? (param.type === "integer" ? 1 : 0.01); input.value = param.default; input.addEventListener("input", () => { value.textContent = input.value; scheduleGenerate(); }); }
-  value.textContent = labelForValue(param, input); field.append(label, input); container.appendChild(field); controls.set(param.id, input); controlLabels.set(param.id, value);
+  input.id = `parameter-${param.id}`; label.htmlFor = input.id; value.textContent = labelForValue(param, input); field.append(label, input); container.appendChild(field); controls.set(param.id, input); controlLabels.set(param.id, value);
 }
 function renderFields(parameters, container) {
   const sectionFor = new Map();
@@ -111,7 +132,7 @@ function renderPhaseInspector() {
 function renderInspector(manifest) {
   currentModel = deriveEditorModel(manifest); controls = new Map(); controlLabels = new Map(); elements["kit-title"].textContent = currentModel.title; elements.controls.replaceChildren(); elements["advanced-controls"].replaceChildren();
   renderFields(currentModel.primaryParameters, elements.controls); renderFields(currentModel.advancedParameters, elements["advanced-controls"]);
-  if (currentModel.showSeed) { const field = document.createElement("div"); field.className = "field"; const label = document.createElement("label"); label.textContent = "Seed"; const input = document.createElement("input"); input.value = `${manifest.id}:001`; input.addEventListener("change", scheduleGenerate); field.append(label, input); elements["advanced-controls"].appendChild(field); controls.set("seed", input); }
+  if (currentModel.showSeed) { const field = document.createElement("div"); field.className = "field"; const label = document.createElement("label"); label.textContent = "Seed"; const input = document.createElement("input"); input.id = "forge-seed"; label.htmlFor = input.id; input.value = `${manifest.id}:001`; input.addEventListener("change", scheduleGenerate); field.append(label, input); elements["advanced-controls"].appendChild(field); controls.set("seed", input); }
   elements.advanced.hidden = elements["advanced-controls"].childElementCount === 0; elements.actions.hidden = false; elements["randomize-group"].replaceChildren();
   for (const group of currentModel.randomizationGroups) { const option = document.createElement("option"); option.value = group.id; option.textContent = group.label; elements["randomize-group"].appendChild(option); }
   const canRandomize = supports("randomize"); elements.randomize.disabled = !canRandomize; elements["randomize-group"].disabled = !canRandomize; elements.randomize.title = canRandomize ? "Randomize parameters using the Kit policy" : "This Kit does not expose randomize().";
@@ -123,13 +144,22 @@ function renderInspector(manifest) {
   renderPhaseInspector(); updateFavorite();
 }
 
-async function selectKit(id) {
+async function selectKit(id, recipe = null) {
+  const selection = ++selectionRevision;
   setStatus("Loading generator…"); gate.invalidate(); clearTimeout(generateTimer);
-  try { const described = await runtime.describe(id); currentManifest = described; currentArtifact = null; currentPhaseState = null; touchRecent(id); renderNavigation(); renderCatalog(); renderInspector(described); diagnostics({ selected: id }); await generate(); }
-  catch (error) { showError(error); }
+  try {
+    const described = await runtime.describe(id);
+    if (selection !== selectionRevision) return;
+    gate.invalidate(); clearTimeout(generateTimer);
+    if (recipe && (String(described.version ?? "") !== recipe.version || (recipe.fingerprint && recipe.fingerprint !== described.contentFingerprint))) throw new Error("Saved recipe requires its original Kit version.");
+    currentManifest = described; currentArtifact = null; currentPhaseState = null; touchRecent(id); renderNavigation(); renderCatalog(); renderInspector(described); forge.select(described);
+    if (recipe) { applyParams(recipe.params); if (controls.has("seed")) controls.get("seed").value = recipe.seed; }
+    diagnostics({ selected: id }); await generate();
+  } catch (error) { if (selection === selectionRevision) showError(error); if (recipe) throw error; }
 }
 function unsupportedPreview(preview) { const empty = document.createElement("div"); empty.className = "empty-state"; const title = document.createElement("strong"); title.textContent = "Preview unavailable"; const detail = document.createElement("span"); detail.textContent = `Preview type "${preview ?? "none"}" is not supported by this Studio build.`; empty.append(title, detail); elements.viewport.replaceChildren(empty); }
-async function showArtifact(artifact) { currentArtifact = artifact; const result = viewerHost.show(currentModel.preview, artifact); if (!result.supported) { unsupportedPreview(result.type); setStatus(`Preview type "${result.type}" is unsupported.`, true); return; } setStatus("Ready."); }
+async function showArtifact(artifact) { const result = viewerHost.show(currentModel.preview, artifact); if (!result.supported) { unsupportedPreview(result.type); setStatus(`Preview type "${result.type}" is unsupported.`, true); return; } currentArtifact=artifact; setStatus("Ready.");
+  const kitId=currentManifest?.id;try{const thumb=artifactThumbnail(artifact);if(thumb&&kitId){thumbnails.set(kitId,thumb);renderCatalog();}else if(kitId&&currentModel.preview==="mesh-3d"){const blob=await viewerHost.snapshot("image/png");if(currentArtifact!==artifact)return;const reader=new FileReader();reader.onload=()=>{if(currentArtifact===artifact){thumbnails.set(kitId,reader.result);renderCatalog();}};reader.readAsDataURL(blob);}}catch{} }
 
 async function generate() {
   if (!currentManifest) return;
@@ -141,6 +171,7 @@ async function generate() {
     if (!validation.valid) throw new Error(`Generated artifact failed validation (${validation.checks.filter((check) => !check.pass).map((check) => check.id).join(", ")})`);
     if (!gate.isCurrent(token) || currentManifest?.id !== kitId) return;
     currentPhaseState = null; await showArtifact(artifact);
+    if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, artifact, validation, now()-started);
     diagnostics({ valid: true, seed, params, generationMs: Number((now()-started).toFixed(2)), statistics: artifact.statistics, hash: artifact.deterministicHash, validation });
   } catch (error) { if (gate.isCurrent(token)) showError(error); }
   finally { generating = false; if (pendingGenerate) { pendingGenerate = false; queueMicrotask(generate); } }
@@ -149,23 +180,23 @@ function scheduleGenerate() { clearTimeout(generateTimer); gate.invalidate(); ge
 
 async function randomizeCurrent() {
   if (!currentManifest || !supports("randomize")) return;
-  clearTimeout(generateTimer); gate.invalidate(); const kitId=currentManifest.id,groupId = elements["randomize-group"].value,started=now();
+  clearTimeout(generateTimer); const token=gate.begin(); const kitId=currentManifest.id,groupId = elements["randomize-group"].value,started=now();
   const result = await runtime.randomize(kitId, { seed: currentSeed(), params: collectParams(), groupId });
-  if (currentManifest?.id!==kitId) return;
+  if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return;
   if (!result?.artifact || !result?.params) throw new TypeError("Kit randomize() must return { seed, params, artifact }.");
+  const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Randomized artifact failed validation.");
   applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
-  const validation = await runtime.validate(kitId, result.artifact); if (!validation.valid) throw new Error("Randomized artifact failed validation.");
-  await showArtifact(result.artifact); diagnostics({ randomized: groupId, valid: true, seed: result.seed, params: result.params, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
+  await showArtifact(result.artifact); if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ randomized: groupId, valid: true, seed: result.seed, params: result.params, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
 }
 async function rerollCurrent() {
   if (!currentManifest || !supports("reroll")) return;
-  clearTimeout(generateTimer); gate.invalidate(); const kitId=currentManifest.id,started=now();
+  clearTimeout(generateTimer); const token=gate.begin(); const kitId=currentManifest.id,started=now();
   const result = await runtime.reroll(kitId, { seed: currentSeed(), params: collectParams() });
-  if (currentManifest?.id!==kitId) return;
+  if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return;
   if (!result?.artifact || !result?.seed) throw new TypeError("Kit reroll() must return { seed, artifact }.");
+  const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Rerolled artifact failed validation.");
   if (result.params) applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
-  const validation = await runtime.validate(kitId, result.artifact); if (!validation.valid) throw new Error("Rerolled artifact failed validation.");
-  await showArtifact(result.artifact); diagnostics({ rerolled: true, valid: true, seed: result.seed, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
+  await showArtifact(result.artifact); if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ rerolled: true, valid: true, seed: result.seed, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
 }
 
 function triggerDownload(blob, fileName) { const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = fileName; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
@@ -190,7 +221,7 @@ async function runDebugThrough(targetPhase) {
 }
 
 async function loadRegistry() {
-  gate.invalidate(); viewerHost.dispose(); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent)[0] ?? snapshot.kits[0]?.id; if (first) await selectKit(first);
+  batch.cancel(); ++galleryRevision; thumbnails.clear(); ++selectionRevision; gate.invalidate(); viewerHost.dispose(); forge.select(null); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); forge.refresh(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent)[0] ?? snapshot.kits[0]?.id; if (first) await selectKit(first);
 }
 function toggleDeveloper() { const active = !document.body.classList.contains("developer"); document.body.classList.toggle("developer", active); elements["developer-toggle"].setAttribute("aria-pressed", String(active)); elements["developer-panel"].hidden = !active; }
 function showError(error) { setStatus(error.message, true); diagnostics({ error: error.message, stack: error.stack }); }

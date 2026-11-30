@@ -3,52 +3,58 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>NexusFactory Studio</title>
+  <title>NexusFactory Studio — Creator Hub</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./src/forge.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><strong>NexusFactory</strong><span>Studio</span></div>
-    <label class="global-search"><span>⌕</span><input id="search" placeholder="Search generators…" autocomplete="off" /><kbd>⌘K</kbd></label>
-    <button id="developer-toggle" class="quiet" aria-pressed="false">Developer</button>
+  <header class="topbar forge-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">N</span><div><strong>NEXUSFACTORY</strong><span>STUDIO <i> / </i> PROCEDURAL FORGE</span></div></div>
+    <nav class="hub-nav" aria-label="Studio navigation">
+      <button id="forge-home" class="hub-active">⌂ Creator Hub</button><button id="forge-library">▦ Library</button><button id="forge-batch">▦ Batch Forge</button><button id="forge-missions">◎ Missions</button><button id="forge-collection">☆ Collection</button>
+    </nav>
+    <div class="header-right"><div class="level-panel"><strong id="forge-level">LV 1</strong><div><span id="forge-xp">0 / 250 XP</span><progress id="forge-xp-bar" value="0" max="250" aria-label="Level experience"></progress></div></div><button id="developer-toggle" class="quiet" aria-pressed="false" title="Developer settings">⚙ <span>Developer</span></button></div>
   </header>
-  <main class="layout">
+  <main class="layout forge-layout">
     <aside class="sidebar">
-      <div class="panel-title">Generators</div>
-      <nav id="library-nav" class="library-nav"></nav>
+      <div class="panel-title forge-heading"><span>▱</span> Generators</div>
+      <nav id="library-nav" class="library-nav" aria-label="Generator categories"></nav>
       <div class="sidebar-divider"></div>
-      <div id="catalog" class="catalog"></div>
+      <div class="panel-title forge-heading featured"><span>★</span> Generator library</div>
+      <button id="forge-gallery" class="gallery-button">◉ Generate gallery</button><div id="gallery-status" class="forge-muted" role="status" aria-live="polite">Real asset previews</div><div id="catalog" class="catalog"></div>
     </aside>
     <section class="workspace">
-      <div id="viewport" class="viewport"><div class="empty-state"><strong>Choose a generator</strong><span>Search or browse the library to start.</span></div></div>
-      <div id="artifact-bar" class="artifact-bar">Ready.</div>
+      <div class="stage-header"><label class="global-search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search generators" placeholder="Search generators, assets, or recipes…" autocomplete="off" /><kbd>⌘K</kbd></label><div class="stage-title"><span class="stage-mark" aria-hidden="true">◇</span><div><h1 id="forge-title">Choose a generator</h1><div id="forge-subtitle" class="forge-muted">PROCEDURAL WORKSHOP</div></div><span class="stage-label">LIVE PREVIEW</span></div></div>
+      <div class="viewport-shell"><div id="viewport" class="viewport"><div class="empty-state"><strong>Choose a generator</strong><span>Search or browse the library to start.</span></div></div><div class="viewport-corner" aria-hidden="true">N / F<span>PROCEDURAL WORKBENCH</span></div></div>
+      <div id="forge-metrics" class="metrics-bar" aria-label="Validated artifact statistics"></div>
+      <div class="view-tools" aria-label="3D view controls"><div><button data-view-command="orbit" aria-pressed="true" title="Orbit camera">⟳ Orbit</button><button data-view-command="pan" aria-pressed="false" title="Pan camera">✥ Pan</button><button data-view-command="zoomIn" title="Zoom in">＋</button><button data-view-command="zoomOut" title="Zoom out">−</button><button data-view-command="frame" title="Frame artifact">▣ Frame</button></div><div><button data-view-command="grid" aria-pressed="true">▦ Grid</button><button data-view-command="wireframe" aria-pressed="false">◇ Wire</button><button data-view-command="stage" aria-pressed="true">◉ Stage</button><button data-view-command="lighting" aria-pressed="true">☼ Light</button></div></div>
+      <div id="artifact-bar" class="artifact-bar" role="status" aria-live="polite">Ready.</div>
     </section>
     <aside class="inspector">
-      <div class="inspector-head"><div><div class="panel-title">Customize</div><h2 id="kit-title">Select a generator</h2></div><button id="favorite" class="icon-button" hidden title="Favorite">☆</button></div>
-      <div id="controls"></div>
-      <details id="advanced" class="advanced" hidden><summary>Advanced</summary><div id="advanced-controls"></div></details>
+      <div class="panel-title forge-heading"><span>⚒</span> Customize / Forge</div>
+      <div class="inspector-head"><div class="forge-inspector-emblem" id="forge-inspector-icon" aria-hidden="true">◇</div><div><h2 id="kit-title">Select a generator</h2><span class="forge-muted">Procedural generator</span></div><button id="favorite" class="icon-button" hidden title="Favorite" aria-label="Toggle favorite">☆</button></div>
+      <nav class="forge-tabs" aria-label="Generator workspace"><button data-forge-tab="parameters" aria-pressed="true">Parameters</button><button data-forge-tab="loadouts" aria-pressed="false">Loadouts</button><button data-forge-tab="variations" aria-pressed="false">Variations</button></nav>
+      <div id="forge-parameters"><div class="panel-title section-heading">▥ Core parameters</div><div id="controls"></div><details id="advanced" class="advanced" hidden><summary>Advanced options</summary><div id="advanced-controls"></div></details></div>
+      <div id="forge-list" hidden></div>
       <div id="actions" class="actions" hidden>
-        <div class="randomize-row">
-          <button id="randomize" class="primary">Randomize</button>
-          <select id="randomize-group" aria-label="Randomize group"></select>
-        </div>
-        <button id="reroll-seed" title="Keep parameters and generate a new individual">Reroll Seed</button>
-        <div class="utility-row"><button id="snapshot">Snapshot</button><select id="export-format" aria-label="Export format"></select><button id="export">Export</button></div>
+        <div class="randomize-row"><button id="randomize" class="primary">◇ Randomize</button><select id="randomize-group" aria-label="Randomize group"></select></div>
+        <button id="reroll-seed" title="Keep parameters and generate a new individual">⟳ Reroll Seed</button>
+        <div class="utility-row"><button id="snapshot">▣ Snapshot</button><select id="export-format" aria-label="Export format"></select><button id="export">↑ Export</button></div>
+        <button id="forge-save-variant" disabled>☆ Save variant</button>
       </div>
+      <section class="challenge-panel" aria-label="Generator challenge"><div class="challenge-head"><strong>◎ Generator challenge</strong><span>MISSION 01</span></div><p id="forge-challenge-name">Select a generator to begin.</p><div class="challenge-progress"><progress id="forge-challenge-bar" max="5" value="0" aria-label="Generator challenge progress"></progress><span id="forge-challenge-count">0 / 5</span></div><p class="forge-muted" id="forge-challenge-status" role="status" aria-live="polite">+25 XP per unique validated variant</p></section>
       <section id="developer-panel" class="developer-panel" hidden>
-        <div class="panel-title">Developer</div>
-        <label class="dev-field">Registry URL<input id="registry-url" /></label>
-        <button id="load-registry">Reload Registry</button>
-        <div id="phase-inspector" class="phase-inspector" hidden>
-          <div class="panel-title">Generation phases</div>
-          <div id="phase-actions" class="phase-actions"></div>
-          <pre id="phase-state">No phase state.</pre>
-        </div>
-        <pre id="kit-meta"></pre>
-        <pre id="diagnostics">Ready.</pre>
+        <div class="panel-title">Developer</div><label class="dev-field">Registry URL<input id="registry-url" /></label><button id="load-registry">Reload Registry</button>
+        <div id="phase-inspector" class="phase-inspector" hidden><div class="panel-title">Generation phases</div><div id="phase-actions" class="phase-actions"></div><pre id="phase-state">No phase state.</pre></div><pre id="kit-meta"></pre><pre id="diagnostics">Ready.</pre>
       </section>
     </aside>
   </main>
+  <footer class="forge-footer"><span class="footer-brand">◇ NEXUSFACTORY / CREATOR HUB</span><span id="forge-count">0 validated · 0 saved</span><div class="discovery"><span>Discovery progress</span><progress id="forge-discovery-bar" max="1" value="0" aria-label="Generator discovery progress"></progress><strong id="forge-discovery">0 / 0</strong></div></footer>
+  <dialog id="forge-dialog"><div class="dialog-head"><h2 id="forge-dialog-title">Forge missions</h2><button id="forge-dialog-close" aria-label="Close dialog">✕</button></div><div id="forge-dialog-body"></div></dialog>
+  <dialog id="batch-dialog" aria-labelledby="batch-title"><div class="dialog-head"><h2 id="batch-title">Batch Forge</h2><button id="batch-close" aria-label="Close batch">✕</button></div>
+    <div class="batch-config"><label>Count<input id="batch-count" type="number" min="1" max="100" value="10"></label><label>Batch seed<input id="batch-seed" maxlength="180"></label><label>Format<select id="batch-format"></select></label></div>
+    <div class="batch-actions"><button id="batch-run" class="primary">Generate batch</button><button id="batch-cancel" disabled>Cancel</button><button id="batch-receipts" disabled>Download receipts</button></div><progress id="batch-progress" value="0" max="100" aria-label="Batch progress"></progress><p id="batch-status" role="status" aria-live="polite"></p><div id="batch-results" class="batch-results"></div>
+  </dialog>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>
