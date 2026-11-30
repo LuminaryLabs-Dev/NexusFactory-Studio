@@ -1,0 +1,46 @@
+/* Focus workspace: the final artifact owns the canvas; tools remain secondary. */
+.stage-tools{display:flex;align-items:center;gap:5px;margin-left:auto}
+.stage-tools button{font-size:10px;padding:6px 9px;white-space:nowrap}
+.stage-tools button[aria-pressed="true"]{border-color:#456d83;background:#102638;box-shadow:none;color:#c4e4ef}
+.panel-reopen,.focus-exit{position:fixed;z-index:50;display:none;border:1px solid #42667c;background:#0a1a28ef;color:#dff6ff;box-shadow:0 5px 24px #0007;backdrop-filter:blur(12px)}
+.panel-reopen{top:50%;transform:translateY(-50%);width:34px;height:48px;padding:0;border-radius:7px;font-size:16px}
+.panel-reopen-library{left:8px}.panel-reopen-inspector{right:8px}
+.library-collapsed .panel-reopen-library,.inspector-collapsed .panel-reopen-inspector{display:block}
+.focus-exit{top:12px;right:14px;padding:8px 12px;border-radius:7px;font-size:11px}
+.focus-workspace .focus-exit{display:block}
+.focus-workspace .forge-header,.focus-workspace .sidebar,.focus-workspace .inspector,.focus-workspace .forge-footer{display:none!important}
+.focus-workspace .forge-layout{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+.focus-workspace .workspace{height:100dvh;min-height:0;border:0;border-radius:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+.focus-workspace .stage-header{padding:8px 14px;background:#071421e8}
+.focus-workspace .global-search{display:none}
+.focus-workspace .stage-title{margin:0}
+.focus-workspace .stage-title h1{font-size:14px}
+.focus-workspace .stage-mark,.focus-workspace .stage-label{display:none}
+.focus-workspace .metrics-bar{padding:4px 12px}
+.focus-workspace .view-tools{padding:6px 12px;background:#081725e8}
+.focus-workspace .artifact-bar{height:24px}
+.library-collapsed .forge-layout{grid-template-columns:minmax(0,1fr) minmax(305px,25%)}
+.library-collapsed .sidebar{display:none}
+.inspector-collapsed .forge-layout{grid-template-columns:minmax(190px,19%) minmax(0,1fr)}
+.inspector-collapsed .inspector{display:none}
+.library-collapsed.inspector-collapsed .forge-layout{grid-template-columns:minmax(0,1fr)}
+.is-editing .inspector{box-shadow:inset 0 0 0 1px #3d8daa,0 0 15px #29c6ef18}
+.is-generating .workspace{box-shadow:inset 0 0 0 1px #39d9ff,0 0 24px #1bc8f02b}
+.is-generating .viewport-shell::after{content:"";position:absolute;z-index:2;pointer-events:none;left:0;right:0;top:-22%;height:22%;background:linear-gradient(180deg,transparent,#54e6ff16 65%,#54e6ff38);border-bottom:1px solid #5ee8ff70;animation:forge-scan 1.8s ease-in-out infinite}
+.is-validating .workspace{box-shadow:inset 0 0 0 1px #9789ff,0 0 18px #8478ff20}
+.is-exporting .workspace{box-shadow:inset 0 0 0 1px #e8bd70,0 0 18px #e8bd7020}
+.is-ready .artifact-bar{color:#a8e5c2}
+.is-error .workspace{box-shadow:inset 0 0 0 1px #d58a75}
+.is-batch-running .challenge-panel{border-color:#4fcce9;box-shadow:0 0 18px #36c9ef20}
+@keyframes forge-scan{0%{transform:translateY(0);opacity:0}18%{opacity:.75}82%{opacity:.75}100%{transform:translateY(560%);opacity:0}}
+@media(max-width:1150px){.stage-tools button{padding:5px 7px;font-size:9px}.library-collapsed .forge-layout{grid-template-columns:minmax(0,1fr) minmax(280px,32%)}.inspector-collapsed .forge-layout{grid-template-columns:minmax(160px,20%) minmax(0,1fr)}}
+@media(max-width:800px){
+ .stage-tools{gap:3px}.stage-tools button{font-size:9px;padding:5px 6px}
+ .library-collapsed .sidebar,.inspector-collapsed .inspector{display:none}
+ .library-collapsed .forge-layout,.inspector-collapsed .forge-layout,.library-collapsed.inspector-collapsed .forge-layout{grid-template-columns:minmax(0,1fr)}
+ .focus-workspace .forge-layout{height:100dvh;grid-template-columns:minmax(0,1fr)}
+ .focus-workspace .workspace{min-height:0;height:100dvh}
+ .panel-reopen{top:auto;bottom:52px;transform:none}
+ .panel-reopen-library{left:8px}.panel-reopen-inspector{right:8px}
+}
+@media(prefers-reduced-motion:reduce){.is-generating .viewport-shell::after{animation:none;display:none}}

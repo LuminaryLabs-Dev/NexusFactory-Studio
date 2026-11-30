@@ -169,6 +169,7 @@ async function generate() {
   generating = true; const token = gate.begin(); const kitId = currentManifest.id; const seed = currentSeed(); const params = collectParams(); const started = now(); setStatus("Generating…");
   try {
     const artifact = await runtime.generate(kitId, { seed, params });
+    setStatus("Validating artifact…");
     const validation = await runtime.validate(kitId, artifact);
     if (!validation.valid) throw new Error(`Generated artifact failed validation (${validation.checks.filter((check) => !check.pass).map((check) => check.id).join(", ")})`);
     if (!gate.isCurrent(token) || currentManifest?.id !== kitId) return;
@@ -183,9 +184,11 @@ function scheduleGenerate() { clearTimeout(generateTimer); gate.invalidate(); ge
 async function randomizeCurrent() {
   if (!currentManifest || !supports("randomize")) return;
   clearTimeout(generateTimer); const token=gate.begin(); const kitId=currentManifest.id,groupId = elements["randomize-group"].value,started=now();
+  setStatus("Generating variation…");
   const result = await runtime.randomize(kitId, { seed: currentSeed(), params: collectParams(), groupId });
   if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return;
   if (!result?.artifact || !result?.params) throw new TypeError("Kit randomize() must return { seed, params, artifact }.");
+  setStatus("Validating variation…");
   const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Randomized artifact failed validation.");
   applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
   if(!await showArtifact(result.artifact,token))return; if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ randomized: groupId, valid: true, seed: result.seed, params: result.params, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
@@ -193,9 +196,11 @@ async function randomizeCurrent() {
 async function rerollCurrent() {
   if (!currentManifest || !supports("reroll")) return;
   clearTimeout(generateTimer); const token=gate.begin(); const kitId=currentManifest.id,started=now();
+  setStatus("Generating variation…");
   const result = await runtime.reroll(kitId, { seed: currentSeed(), params: collectParams() });
   if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return;
   if (!result?.artifact || !result?.seed) throw new TypeError("Kit reroll() must return { seed, artifact }.");
+  setStatus("Validating variation…");
   const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Rerolled artifact failed validation.");
   if (result.params) applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
   if(!await showArtifact(result.artifact,token))return; if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ rerolled: true, valid: true, seed: result.seed, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
@@ -208,8 +213,9 @@ async function snapshotCurrent() {
 }
 async function exportCurrent() {
   if (!currentArtifact) await generate(); if (!currentArtifact) return;
+  setStatus("Validating export…");
   const validation = await runtime.validate(currentManifest.id, currentArtifact); if (!validation.valid) throw new Error("Cannot export an invalid artifact.");
-  const format = elements["export-format"].value || currentModel.exportFormats[0] || "glb"; const output = await runtime.exportArtifact(currentManifest.id, currentArtifact, format);
+  const format = elements["export-format"].value || currentModel.exportFormats[0] || "glb"; setStatus("Exporting…"); const output = await runtime.exportArtifact(currentManifest.id, currentArtifact, format);
   if (output?.schemaVersion !== "nexusfactory.export-result/1" || !output.mimeType || !output.fileName) throw new TypeError(`Kit ${currentManifest.id} must return nexusfactory.export-result/1 from export().`);
   const blob = output.bytes instanceof Uint8Array ? new Blob([output.bytes], { type: output.mimeType }) : new Blob([String(output.text ?? "")], { type: output.mimeType }); triggerDownload(blob, output.fileName); setStatus(`Exported ${String(output.format).toUpperCase()}.`);
 }

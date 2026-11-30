@@ -16,7 +16,7 @@
     <div class="header-right"><div class="level-panel"><strong id="forge-level">LV 1</strong><div><span id="forge-xp">0 / 250 XP</span><progress id="forge-xp-bar" value="0" max="250" aria-label="Level experience"></progress></div></div><button id="developer-toggle" class="quiet" aria-pressed="false" title="Developer settings">⚙ <span>Developer</span></button></div>
   </header>
   <main class="layout forge-layout">
-    <aside class="sidebar">
+    <aside class="sidebar" id="generator-sidebar">
       <div class="panel-title forge-heading"><span>▱</span> Generators</div>
       <nav id="library-nav" class="library-nav" aria-label="Generator categories"></nav>
       <div class="sidebar-divider"></div>
@@ -24,13 +24,13 @@
       <button id="forge-gallery" class="gallery-button">◉ Generate gallery</button><div id="gallery-status" class="forge-muted" role="status" aria-live="polite">Real asset previews</div><div id="catalog" class="catalog"></div>
     </aside>
     <section class="workspace">
-      <div class="stage-header"><label class="global-search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search generators" placeholder="Search generators, assets, or recipes…" autocomplete="off" /><kbd>⌘K</kbd></label><div class="stage-title"><span class="stage-mark" aria-hidden="true">◇</span><div><h1 id="forge-title">Choose a generator</h1><div id="forge-subtitle" class="forge-muted">PROCEDURAL WORKSHOP</div></div><span class="stage-label">LIVE PREVIEW</span></div></div>
+      <div class="stage-header"><label class="global-search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search generators" placeholder="Search generators, assets, or recipes…" autocomplete="off" /><kbd>⌘K</kbd></label><div class="stage-title"><span class="stage-mark" aria-hidden="true">◇</span><div><h1 id="forge-title">Choose a generator</h1><div id="forge-subtitle" class="forge-muted">PROCEDURAL WORKSHOP</div></div><div class="stage-tools" aria-label="Workspace layout"><button type="button" data-workspace-toggle="library" aria-expanded="true" aria-controls="generator-sidebar">Library</button><button type="button" data-workspace-toggle="inspector" aria-expanded="true" aria-controls="generator-inspector">Controls</button><button type="button" id="workspace-focus" aria-pressed="false">Focus</button></div></div></div>
       <div class="viewport-shell"><div id="viewport" class="viewport"><div class="empty-state"><strong>Choose a generator</strong><span>Search or browse the library to start.</span></div></div><div class="viewport-corner" aria-hidden="true">N / F<span>PROCEDURAL WORKBENCH</span></div></div>
       <div id="forge-metrics" class="metrics-bar" aria-label="Validated artifact statistics"></div>
       <div class="view-tools" aria-label="3D view controls"><div><button data-view-command="orbit" aria-pressed="true" title="Orbit camera">⟳ Orbit</button><button data-view-command="pan" aria-pressed="false" title="Pan camera">✥ Pan</button><button data-view-command="zoomIn" title="Zoom in">＋</button><button data-view-command="zoomOut" title="Zoom out">−</button><button data-view-command="frame" title="Frame artifact">▣ Frame</button><button data-view-command="interior" aria-pressed="false" hidden>Interior</button></div><div><button data-view-command="grid" aria-pressed="true">▦ Grid</button><button data-view-command="wireframe" aria-pressed="false">◇ Wire</button><button data-view-command="stage" aria-pressed="true">◉ Stage</button><button data-view-command="lighting" aria-pressed="true">☼ Light</button></div></div>
       <div id="artifact-bar" class="artifact-bar" role="status" aria-live="polite">Ready.</div>
     </section>
-    <aside class="inspector">
+    <aside class="inspector" id="generator-inspector">
       <div class="panel-title forge-heading"><span>⚒</span> Customize / Forge</div>
       <div class="inspector-head"><div class="forge-inspector-emblem" id="forge-inspector-icon" aria-hidden="true">◇</div><div><h2 id="kit-title">Select a generator</h2><span class="forge-muted">Procedural generator</span></div><button id="favorite" class="icon-button" hidden title="Favorite" aria-label="Toggle favorite">☆</button></div>
       <nav class="forge-tabs" aria-label="Generator workspace"><button data-forge-tab="parameters" aria-pressed="true">Parameters</button><button data-forge-tab="loadouts" aria-pressed="false">Loadouts</button><button data-forge-tab="variations" aria-pressed="false">Variations</button></nav>
@@ -71,5 +71,9 @@
   }
 }</script>
   <script type="module" src="./src/app.js"></script>
+  <script type="module" src="./src/focus-workspace.js"></script>
+<button type="button" class="panel-reopen panel-reopen-library" data-workspace-toggle="library" aria-label="Show generator library">▤</button>
+  <button type="button" class="panel-reopen panel-reopen-inspector" data-workspace-toggle="inspector" aria-label="Show controls">⚙</button>
+  <button type="button" id="focus-exit" class="focus-exit" hidden>Exit focus · Esc</button>
 </body>
 </html>
