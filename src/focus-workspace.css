@@ -55,4 +55,4 @@
 .challenge-details>summary::after{content:"+";float:right;color:var(--forge-cyan)}
 .challenge-details[open]>summary::after{content:"−"}
 .challenge-details .challenge-panel{margin:0;border:0;border-top:1px solid #28495d;border-radius:0}
-@media(max-width:1150px){.forge-layout{grid-template-columns:minmax(145px,17%) minmax(0,1fr) minmax(250px,25%)}}
+@media(min-width:801px) and (max-width:1150px){.forge-layout{grid-template-columns:minmax(145px,17%) minmax(0,1fr) minmax(250px,25%)}}
