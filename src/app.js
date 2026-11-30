@@ -1,3 +1,4 @@
+import { createNexusHost, ENGINE_REVISION } from "./nexus-host.js";
 import { createBatchUI, artifactThumbnail } from "./batch-ui.js";
 import { createForge, decorateCard, decorateCategory } from "./forge-ui.js";
 import { RegistryHost } from "./registry-host.js";
@@ -16,13 +17,14 @@ const STORAGE = { recent: "nexusfactory.recent", favorites: "nexusfactory.favori
 const registry = new RegistryHost();
 const runtime = new RuntimeHost(registry);
 const gate = createGenerationGate();
+const nexus = createNexusHost();
 const $ = (id) => document.getElementById(id);
 const elementIds = ["search","developer-toggle","library-nav","catalog","viewport","artifact-bar","kit-title","favorite","controls","advanced","advanced-controls","actions","randomize","randomize-group","reroll-seed","snapshot","export","export-format","developer-panel","registry-url","load-registry","phase-inspector","phase-actions","phase-state","kit-meta","diagnostics"];
 const elements = Object.fromEntries(elementIds.map((id) => [id, $(id)]));
 const viewerHost = new ViewerHost(elements.viewport, {
-  "mesh-3d": (container) => new Mesh3DViewer(container),
+  "mesh-3d": (container) => new Mesh3DViewer(container,{externalClock:true}),
   "image-2d": (container) => new Image2DViewer(container),
-  "sprite-2d": (container) => new Sprite2DViewer(container)
+  "sprite-2d": (container) => new Sprite2DViewer(container,{externalClock:true})
 });
 
 let currentManifest = null;
@@ -62,7 +64,7 @@ elements["registry-url"].value = new URLSearchParams(location.search).get("regis
 function readList(key) { try { return JSON.parse(localStorage.getItem(key) ?? "[]").filter(Boolean); } catch { return []; } }
 function saveList(key, values) { try { localStorage.setItem(key, JSON.stringify(values)); } catch {} }
 function setStatus(text, error = false) { elements["artifact-bar"].textContent = text; elements["artifact-bar"].classList.toggle("error", error); }
-function diagnostics(value) { elements.diagnostics.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); }
+function diagnostics(value) { elements.diagnostics.textContent = typeof value === "string" ? value : JSON.stringify({...value,engineRevision:ENGINE_REVISION,enginePreview:nexus.active}, null, 2); }
 function uniqueExisting(ids) { const existing = new Set(registry.listKits().map((kit) => kit.id)); return ids.filter((id, index) => existing.has(id) && ids.indexOf(id) === index); }
 function supports(service) { return currentManifest?.services?.includes(service) === true; }
 function phaseOrder() { return Array.isArray(currentManifest?.metadata?.phaseOrder) ? currentManifest.metadata.phaseOrder : []; }
@@ -158,8 +160,8 @@ async function selectKit(id, recipe = null) {
   } catch (error) { if (selection === selectionRevision) showError(error); if (recipe) throw error; }
 }
 function unsupportedPreview(preview) { const empty = document.createElement("div"); empty.className = "empty-state"; const title = document.createElement("strong"); title.textContent = "Preview unavailable"; const detail = document.createElement("span"); detail.textContent = `Preview type "${preview ?? "none"}" is not supported by this Studio build.`; empty.append(title, detail); elements.viewport.replaceChildren(empty); }
-async function showArtifact(artifact) { const result = viewerHost.show(currentModel.preview, artifact); if (!result.supported) { unsupportedPreview(result.type); setStatus(`Preview type "${result.type}" is unsupported.`, true); return; } currentArtifact=artifact; setStatus("Ready.");
-  const kitId=currentManifest?.id;try{const thumb=artifactThumbnail(artifact);if(thumb&&kitId){thumbnails.set(kitId,thumb);renderCatalog();}else if(kitId&&currentModel.preview==="mesh-3d"){const blob=await viewerHost.snapshot("image/png");if(currentArtifact!==artifact)return;const reader=new FileReader();reader.onload=()=>{if(currentArtifact===artifact){thumbnails.set(kitId,reader.result);renderCatalog();}};reader.readAsDataURL(blob);}}catch{} }
+async function showArtifact(artifact,token=gate.begin()) { const manifest=currentManifest,model=currentModel;const isCurrent=()=>gate.isCurrent(token)&&currentManifest===manifest; const receipt=await nexus.present(manifest,artifact,model.preview,value=>viewerHost.show(model.preview,value),{isCurrent});if(!receipt||!isCurrent())return false;currentArtifact=artifact;setStatus("Ready · NexusEngine");
+  const kitId=currentManifest?.id;try{const thumb=artifactThumbnail(artifact);if(thumb&&kitId){thumbnails.set(kitId,thumb);renderCatalog();}else if(kitId&&currentModel.preview==="mesh-3d"){const blob=await viewerHost.snapshot("image/png");if(currentArtifact!==artifact)return;const reader=new FileReader();reader.onload=()=>{if(currentArtifact===artifact){thumbnails.set(kitId,reader.result);renderCatalog();}};reader.readAsDataURL(blob);}}catch{} return true; }
 
 async function generate() {
   if (!currentManifest) return;
@@ -170,7 +172,7 @@ async function generate() {
     const validation = await runtime.validate(kitId, artifact);
     if (!validation.valid) throw new Error(`Generated artifact failed validation (${validation.checks.filter((check) => !check.pass).map((check) => check.id).join(", ")})`);
     if (!gate.isCurrent(token) || currentManifest?.id !== kitId) return;
-    currentPhaseState = null; await showArtifact(artifact);
+    currentPhaseState = null; if(!await showArtifact(artifact,token))return;
     if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, artifact, validation, now()-started);
     diagnostics({ valid: true, seed, params, generationMs: Number((now()-started).toFixed(2)), statistics: artifact.statistics, hash: artifact.deterministicHash, validation });
   } catch (error) { if (gate.isCurrent(token)) showError(error); }
@@ -186,7 +188,7 @@ async function randomizeCurrent() {
   if (!result?.artifact || !result?.params) throw new TypeError("Kit randomize() must return { seed, params, artifact }.");
   const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Randomized artifact failed validation.");
   applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
-  await showArtifact(result.artifact); if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ randomized: groupId, valid: true, seed: result.seed, params: result.params, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
+  if(!await showArtifact(result.artifact,token))return; if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ randomized: groupId, valid: true, seed: result.seed, params: result.params, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
 }
 async function rerollCurrent() {
   if (!currentManifest || !supports("reroll")) return;
@@ -196,7 +198,7 @@ async function rerollCurrent() {
   if (!result?.artifact || !result?.seed) throw new TypeError("Kit reroll() must return { seed, artifact }.");
   const validation = await runtime.validate(kitId, result.artifact); if (!gate.isCurrent(token) || currentManifest?.id!==kitId) return; if (!validation.valid) throw new Error("Rerolled artifact failed validation.");
   if (result.params) applyParams(result.params); if (controls.has("seed")) controls.get("seed").value = result.seed;
-  await showArtifact(result.artifact); if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ rerolled: true, valid: true, seed: result.seed, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
+  if(!await showArtifact(result.artifact,token))return; if (gate.isCurrent(token) && currentManifest?.id === kitId) forge.accept(currentManifest, result.artifact, validation, now()-started); diagnostics({ rerolled: true, valid: true, seed: result.seed, generationMs:Number((now()-started).toFixed(2)), statistics:result.artifact.statistics, validation });
 }
 
 function triggerDownload(blob, fileName) { const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = fileName; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
@@ -214,14 +216,14 @@ async function exportCurrent() {
 
 async function runDebugThrough(targetPhase) {
   if (!currentManifest || !supports("createState") || !supports("runPhase")) return;
-  gate.invalidate(); setStatus(`Running through ${targetPhase}…`); let state = await runtime.createState(currentManifest.id, { seed: currentSeed(), params: collectParams() });
+  const token=gate.begin();const manifest=currentManifest;setStatus(`Running through ${targetPhase}…`); let state = await runtime.createState(currentManifest.id, { seed: currentSeed(), params: collectParams() });
   for (const phase of phaseOrder()) { state = await runtime.runPhase(currentManifest.id, state, phase); if (phase === targetPhase) break; }
-  currentPhaseState = state; const inspected = await runtime.inspectState(currentManifest.id, state); const output = state.outputs?.[targetPhase] ?? (targetPhase === "artifact" ? state.artifact : targetPhase === "validate" ? state.validation : null);
-  elements["phase-state"].textContent = JSON.stringify({ inspected, output }, null, 2); if (state.artifact) await showArtifact(state.artifact); else setStatus(`${targetPhase} state ready.`); diagnostics({ phase:targetPhase, inspected });
+  if(!gate.isCurrent(token)||manifest!==currentManifest)return;currentPhaseState = state; const inspected = await runtime.inspectState(currentManifest.id, state); const output = state.outputs?.[targetPhase] ?? (targetPhase === "artifact" ? state.artifact : targetPhase === "validate" ? state.validation : null);
+  elements["phase-state"].textContent = JSON.stringify({ inspected, output }, null, 2); if (state.artifact&&gate.isCurrent(token)&&manifest===currentManifest){const validation=await runtime.validate(manifest.id,state.artifact);if(!validation.valid)throw Error("Phase artifact failed validation");await showArtifact(state.artifact,token);} else setStatus(`${targetPhase} state ready.`); diagnostics({ phase:targetPhase, inspected });
 }
 
 async function loadRegistry() {
-  batch.cancel(); ++galleryRevision; thumbnails.clear(); ++selectionRevision; gate.invalidate(); viewerHost.dispose(); forge.select(null); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); forge.refresh(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent)[0] ?? snapshot.kits[0]?.id; if (first) await selectKit(first);
+  batch.cancel(); ++galleryRevision; thumbnails.clear(); ++selectionRevision; gate.invalidate(); await nexus.clear();viewerHost.dispose(); forge.select(null); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); forge.refresh(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent)[0] ?? snapshot.kits[0]?.id; if (first) await selectKit(first);
 }
 function toggleDeveloper() { const active = !document.body.classList.contains("developer"); document.body.classList.toggle("developer", active); elements["developer-toggle"].setAttribute("aria-pressed", String(active)); elements["developer-panel"].hidden = !active; }
 function showError(error) { setStatus(error.message, true); diagnostics({ error: error.message, stack: error.stack }); }
@@ -230,6 +232,7 @@ elements.search.addEventListener("input", () => { if (elements.search.value.trim
 elements["developer-toggle"].addEventListener("click", toggleDeveloper); elements.favorite.addEventListener("click", toggleFavorite);
 elements.randomize.addEventListener("click", () => randomizeCurrent().catch(showError)); elements["reroll-seed"].addEventListener("click", () => rerollCurrent().catch(showError)); elements.snapshot.addEventListener("click", () => snapshotCurrent().catch(showError)); elements.export.addEventListener("click", () => exportCurrent().catch(showError)); elements["load-registry"].addEventListener("click", () => loadRegistry().catch(showError));
 document.addEventListener("keydown", (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); elements.search.focus(); elements.search.select(); } });
-globalThis.addEventListener?.("beforeunload", () => viewerHost.dispose());
+let frame=0,last=null;const engineFrame=t=>{const delta=last===null?0:(t-last)/1000;last=t;try{nexus.tick(delta,viewerHost.viewer);frame=requestAnimationFrame(engineFrame);}catch(e){showError(e);}};frame=requestAnimationFrame(engineFrame);
+globalThis.addEventListener?.("beforeunload", () => {cancelAnimationFrame(frame);viewerHost.dispose();nexus.dispose();});
 
 loadRegistry().catch((error) => { setStatus(error.message, true); diagnostics({ error: error.message, hint: "Enable Developer mode to inspect or replace the registry URL." }); });

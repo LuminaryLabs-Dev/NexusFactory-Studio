@@ -16,7 +16,8 @@ export function frameRect(a,index) {
   return {x:(index%a.columns)*a.frameWidth,y:Math.floor(index/a.columns)*a.frameHeight,width:a.frameWidth,height:a.frameHeight};
 }
 export class Sprite2DViewer {
-  constructor(container) {
+  constructor(container,{externalClock=false}={}) {
+    this.externalClock=externalClock;this.elapsed=0;
     this.container=container;
     this.root=document.createElement('div');this.root.className='sprite-viewer';
     this.stage=document.createElement('div');this.stage.className='sprite-stage';
@@ -66,7 +67,8 @@ export class Sprite2DViewer {
     if(elapsed>=frameMs){const advance=Math.floor(elapsed/frameMs);const next=this.frame+advance;this.frame=this.animation.loop ? next%this.animation.frameCount : Math.min(next,this.animation.frameCount-1);this.last+=advance*frameMs;this.draw();if(!this.animation.loop&&this.frame===this.animation.frameCount-1){this.pause();return;}}
     this.request=requestAnimationFrame(this.raf);
   }
-  start(){if(!this.animation||this.running)return;if(!this.animation.loop&&this.frame>=this.animation.frameCount-1){this.frame=0;this.draw();}this.running=true;this.last=0;this.play.textContent='Pause';this.request=requestAnimationFrame(this.raf);}
+  advance(delta){if(!this.externalClock||!this.running||!this.animation)return;this.elapsed+=Math.max(0,delta)*1000;const frameMs=1000/this.animation.fps;const n=Math.floor(this.elapsed/frameMs);if(!n)return;this.elapsed-=n*frameMs;const next=this.frame+n;this.frame=this.animation.loop?next%this.animation.frameCount:Math.min(next,this.animation.frameCount-1);this.draw();if(!this.animation.loop&&this.frame===this.animation.frameCount-1)this.pause();}
+  start(){if(!this.animation||this.running)return;if(!this.animation.loop&&this.frame>=this.animation.frameCount-1){this.frame=0;this.draw();}this.running=true;this.last=0;this.elapsed=0;this.play.textContent='Pause';if(!this.externalClock)this.request=requestAnimationFrame(this.raf);}
   pause(){this.running=false;this.last=0;if(this.request!==null)cancelAnimationFrame(this.request);this.request=null;this.play.textContent='Play';}
   toggle(){if(this.running)this.pause();else this.start();}
   step(shift){if(!this.animation)return;this.pause();this.frame=this.animation.loop?(this.frame+shift+this.animation.frameCount)%this.animation.frameCount:Math.max(0,Math.min(this.animation.frameCount-1,this.frame+shift));this.draw();}

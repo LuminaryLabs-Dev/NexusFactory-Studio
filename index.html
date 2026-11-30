@@ -27,7 +27,7 @@
       <div class="stage-header"><label class="global-search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search generators" placeholder="Search generators, assets, or recipes…" autocomplete="off" /><kbd>⌘K</kbd></label><div class="stage-title"><span class="stage-mark" aria-hidden="true">◇</span><div><h1 id="forge-title">Choose a generator</h1><div id="forge-subtitle" class="forge-muted">PROCEDURAL WORKSHOP</div></div><span class="stage-label">LIVE PREVIEW</span></div></div>
       <div class="viewport-shell"><div id="viewport" class="viewport"><div class="empty-state"><strong>Choose a generator</strong><span>Search or browse the library to start.</span></div></div><div class="viewport-corner" aria-hidden="true">N / F<span>PROCEDURAL WORKBENCH</span></div></div>
       <div id="forge-metrics" class="metrics-bar" aria-label="Validated artifact statistics"></div>
-      <div class="view-tools" aria-label="3D view controls"><div><button data-view-command="orbit" aria-pressed="true" title="Orbit camera">⟳ Orbit</button><button data-view-command="pan" aria-pressed="false" title="Pan camera">✥ Pan</button><button data-view-command="zoomIn" title="Zoom in">＋</button><button data-view-command="zoomOut" title="Zoom out">−</button><button data-view-command="frame" title="Frame artifact">▣ Frame</button></div><div><button data-view-command="grid" aria-pressed="true">▦ Grid</button><button data-view-command="wireframe" aria-pressed="false">◇ Wire</button><button data-view-command="stage" aria-pressed="true">◉ Stage</button><button data-view-command="lighting" aria-pressed="true">☼ Light</button></div></div>
+      <div class="view-tools" aria-label="3D view controls"><div><button data-view-command="orbit" aria-pressed="true" title="Orbit camera">⟳ Orbit</button><button data-view-command="pan" aria-pressed="false" title="Pan camera">✥ Pan</button><button data-view-command="zoomIn" title="Zoom in">＋</button><button data-view-command="zoomOut" title="Zoom out">−</button><button data-view-command="frame" title="Frame artifact">▣ Frame</button><button data-view-command="interior" aria-pressed="false" hidden>Interior</button></div><div><button data-view-command="grid" aria-pressed="true">▦ Grid</button><button data-view-command="wireframe" aria-pressed="false">◇ Wire</button><button data-view-command="stage" aria-pressed="true">◉ Stage</button><button data-view-command="lighting" aria-pressed="true">☼ Light</button></div></div>
       <div id="artifact-bar" class="artifact-bar" role="status" aria-live="polite">Ready.</div>
     </section>
     <aside class="inspector">
@@ -55,6 +55,21 @@
     <div class="batch-config"><label>Count<input id="batch-count" type="number" min="1" max="100" value="10"></label><label>Batch seed<input id="batch-seed" maxlength="180"></label><label>Format<select id="batch-format"></select></label></div>
     <div class="batch-actions"><button id="batch-run" class="primary">Generate batch</button><button id="batch-cancel" disabled>Cancel</button><button id="batch-receipts" disabled>Download receipts</button></div><progress id="batch-progress" value="0" max="100" aria-label="Batch progress"></progress><p id="batch-status" role="status" aria-live="polite"></p><div id="batch-results" class="batch-results"></div>
   </dialog>
+  <script type="importmap">{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "nexusengine": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/index.js",
+    "nexusengine/foundation": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/foundation/index.js",
+    "nexusengine/domains/spatial/contracts": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/spatial/kits/spatial-kit/index.js",
+    "nexusengine/domains/asset": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/asset/index.js",
+    "nexusengine/domains/object/registry": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/object/kits/object-registry-kit/index.js",
+    "nexusengine/domains/presentation/registry": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/presentation/kits/presentation-kit/index.js",
+    "nexusengine/domains/world/runtime": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/world/world-domain.js",
+    "nexusengine/domains/world/scene": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/world/scene/kits/scene-kit/index.js",
+    "nexusengine/domains/authoring/contract": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/authoring/kits/authoring-domain-contract-kit/index.js",
+    "nexusengine/domains/authoring/project": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/authoring/project/kits/authoring-project-document-kit/index.js"
+  }
+}</script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

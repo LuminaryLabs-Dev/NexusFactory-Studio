@@ -1,26 +1,30 @@
-import * as THREE from "https://esm.sh/three@0.165.0";
+import * as THREE from "three";
 import { createArtifactTextureCache } from "./artifact-texture.js";
 import { createMeshGeometry } from "./mesh-geometry.js";
 import { createMeshMaterial } from "./mesh-material.js";
 
 export class Mesh3DViewer {
-  constructor(container) {
+  constructor(container, {renderer = null, externalClock = false, width = 640, height = 480} = {}) {
     this.container = container;
+    this.externalClock = externalClock;
+    this.headless = !container;
+    if(this.headless && !renderer)throw Error("Headless preview requires a real renderer provider");
+    this.outputSize={width,height};
     this.disposed = false;
     this.frame = null;
     this.textureCache = null;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x071623);
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1000);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio ?? 1, 2));
+    this.renderer = renderer ?? new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+    this.renderer.setPixelRatio?.(Math.min(globalThis.devicePixelRatio ?? 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if ('useLegacyLights' in this.renderer) this.renderer.useLegacyLights = false;
-    this.container.appendChild(this.renderer.domElement);
+    if(!this.headless)this.container.appendChild(this.renderer.domElement);
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
@@ -69,11 +73,11 @@ export class Mesh3DViewer {
     this.target = new THREE.Vector3(0, 1, 0);
     this.drag = null;
     this.handlers = {};
-    this.bindInput();
+    if(!this.headless){this.bindInput();
     this.resizeObserver = new ResizeObserver(() => this.resize());
-    this.resizeObserver.observe(container);
+    this.resizeObserver.observe(container);}
     this.resize();
-    this.animate();
+    if(!this.externalClock&&!this.headless)this.animate();
   }
 
   bindInput() {
@@ -82,7 +86,7 @@ export class Mesh3DViewer {
     this.handlers.pointermove = (event) => {
       if (!this.drag) return;
       if (this.orbitMode === "pan") {
-        const factor = 2*this.distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))/Math.max(1,this.container.clientHeight);
+        const factor = 2*this.distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))/Math.max(1,(this.container?.clientHeight??this.outputSize.height));
         const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld,0);
         const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld,1);
         this.target.copy(this.drag.target).addScaledVector(right,-(event.clientX-this.drag.x)*factor).addScaledVector(up,(event.clientY-this.drag.y)*factor); return;
@@ -101,9 +105,9 @@ export class Mesh3DViewer {
 
   resize() {
     if (this.disposed) return;
-    const width = Math.max(1, this.container.clientWidth);
-    const height = Math.max(1, this.container.clientHeight);
-    this.renderer.setSize(width, height, false);
+    const width = Math.max(1, (this.container?.clientWidth??this.outputSize.width));
+    const height = Math.max(1, (this.container?.clientHeight??this.outputSize.height));
+    this.renderer.setSize?.(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -126,7 +130,7 @@ export class Mesh3DViewer {
     for (const source of artifact.meshes ?? []) {
       const materialSource = palette[source.material] ?? {};
       const geometry = createMeshGeometry(THREE, source, materialSource);
-      const material = createMeshMaterial(THREE, { ...materialSource, doubleSided: source.doubleSided ?? materialSource.doubleSided }, this.textureCache);
+      const material = createMeshMaterial(THREE, { ...materialSource, vertexColors: !!geometry.getAttribute("color") || materialSource.vertexColors === true, doubleSided: source.doubleSided ?? materialSource.doubleSided }, this.textureCache);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = source.id;
       mesh.castShadow = material.transparent !== true;
@@ -156,15 +160,20 @@ export class Mesh3DViewer {
     if (Number.isFinite(hints.camera?.azimuth)) this.azimuth = hints.camera.azimuth;
     if (Number.isFinite(hints.camera?.elevation)) this.elevation = hints.camera.elevation;
     this.frameState={target:this.target.clone(),distance:this.distance,azimuth:this.azimuth,elevation:this.elevation};
-    this.applyWireframe();
+    this.interior = null;
+    if(Array.isArray(artifact.metadata?.entrance)&&artifact.metadata.entrance.length===3&&artifact.metadata.forward==="-Z"&&Number.isFinite(artifact.metadata?.dimensions?.height)){
+      const [x,y,z]=artifact.metadata.entrance;this.interior={position:new THREE.Vector3(x,y+Math.min(1.65,artifact.metadata.dimensions.height*.6),z+.12),target:new THREE.Vector3(x,y+Math.min(1.65,artifact.metadata.dimensions.height*.6),z-4)};
+    }
+    this.interiorMode=false;this.applyWireframe();
   }
 
   applyWireframe() { for(const mesh of this.group.children) if(mesh.material && "wireframe" in mesh.material) mesh.material.wireframe=this.wireframe; }
-  viewState() { return {orbit:this.orbitMode==="orbit",pan:this.orbitMode==="pan",grid:this.grid.visible,wireframe:this.wireframe,stage:this.stage.visible,lighting:this.lighting}; }
+  viewState() { return {orbit:this.orbitMode==="orbit",pan:this.orbitMode==="pan",grid:this.grid.visible,wireframe:this.wireframe,stage:this.stage.visible,lighting:this.lighting,interior:!!this.interiorMode}; }
   viewCommand(command) {
     if (command==="orbit"||command==="pan") this.orbitMode=command;
     else if(command==="zoomIn"||command==="zoomOut") this.distance=Math.max(0.05,Math.min(10000,this.distance*(command==="zoomIn"?0.85:1.18)));
-    else if(command==="frame"&&this.frameState){this.target.copy(this.frameState.target);this.distance=this.frameState.distance;this.azimuth=this.frameState.azimuth;this.elevation=this.frameState.elevation;}
+    else if(command==="interior"&&this.interior){this.interiorMode=!this.interiorMode;}
+    else if(command==="frame"&&this.frameState){this.interiorMode=false;this.target.copy(this.frameState.target);this.distance=this.frameState.distance;this.azimuth=this.frameState.azimuth;this.elevation=this.frameState.elevation;}
     else if(command==="grid") this.grid.visible=!this.grid.visible;
     else if(command==="wireframe"){this.wireframe=!this.wireframe;this.applyWireframe();}
     else if(command==="stage"&&this.stageAllowed){this.stageEnabled=!this.stageEnabled;this.stage.visible=this.stageEnabled;this.floor.position.y=this.stage.position.y-(this.stage.visible?this.stage.scale.y*0.12:0);this.grid.position.y=this.floor.position.y+0.002;}
@@ -180,6 +189,7 @@ export class Mesh3DViewer {
   }
 
   updateCamera() {
+    if(this.interiorMode&&this.interior){this.camera.position.copy(this.interior.position);this.camera.lookAt(this.interior.target);this.camera.updateMatrixWorld();return;}
     const cos = Math.cos(this.elevation);
     this.camera.position.set(
       this.target.x + Math.sin(this.azimuth) * cos * this.distance,
@@ -192,9 +202,9 @@ export class Mesh3DViewer {
   animate() {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(() => this.animate());
-    this.updateCamera();
-    this.renderer.render(this.scene, this.camera);
+    this.advance();
   }
+  advance(){if(this.disposed||this.headless)return;this.updateCamera();this.renderer.render(this.scene,this.camera);}
 
   dispose() {
     if (this.disposed) return;
@@ -202,19 +212,20 @@ export class Mesh3DViewer {
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     const canvas = this.renderer.domElement;
+    if(!this.headless){
     canvas.removeEventListener("pointerdown", this.handlers.pointerdown);
     canvas.removeEventListener("pointermove", this.handlers.pointermove);
     canvas.removeEventListener("pointerup", this.handlers.pointerup);
     canvas.removeEventListener("pointercancel", this.handlers.pointerup);
-    canvas.removeEventListener("wheel", this.handlers.wheel);
+    canvas.removeEventListener("wheel", this.handlers.wheel);}
     this.clear();
     const stageMaterials=new Set(); this.stage.traverse(child=>{child.geometry?.dispose();if(child.material)stageMaterials.add(child.material);});for(const material of stageMaterials)material.dispose();
     this.floor.geometry.dispose();
     this.floor.material.dispose();
     this.grid.geometry?.dispose?.();
     this.grid.material?.dispose?.();
-    this.renderer.dispose();
+    if(!this.headless){this.renderer.dispose();
     this.renderer.forceContextLoss?.();
-    canvas.remove();
+    canvas.remove();}
   }
 }
