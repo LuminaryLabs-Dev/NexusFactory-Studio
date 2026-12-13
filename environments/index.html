@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Field Studies • NexusFactory</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      background: #111412;
+      color: #f5f4ed;
+      max-width: 1800px;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      --accent: #deff89;
+    }
+    header,
+    footer,
+    .row,
+    nav,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header,
+    footer {
+      padding: 20px 4%;
+    }
+    b {
+      font-weight: 630;
+      font-size: 19px;
+      letter-spacing: -0.6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    small,
+    a,
+    button,
+    .tag {
+      font: 12px/1.36 monospace;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: inherit;
+      text-decoration: none;
+    }
+    svg {
+      vertical-align: middle;
+    }
+    button {
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    a:hover,
+    button:hover,
+    .tag {
+      color: var(--accent);
+    }
+    main {
+      padding: 0 4%;
+    }
+    figure {
+      position: relative;
+      margin: 0;
+      background: #070909;
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: 5px;
+    }
+    #open {
+      width: 100%;
+      display: block;
+    }
+    #view {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    figcaption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 10% 4% 3%;
+      background: linear-gradient(transparent, rgba(6, 10, 9, 0.88));
+      pointer-events: none;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    nav {
+      pointer-events: auto;
+      gap: 8px;
+    }
+    nav button,
+    .close {
+      width: 46px;
+      height: 46px;
+      text-align: center;
+      font: 24px/1 sans-serif;
+      border-radius: 50%;
+      border: 1px solid #fff9;
+      background: #0004;
+    }
+    nav button:hover,
+    .close:hover {
+      background: var(--accent);
+      color: black;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font:
+        normal clamp(40px, 5.2vw, 96px) / 1 Georgia,
+        serif;
+      letter-spacing: -0.045em;
+      margin: 10px 0;
+    }
+    p {
+      max-width: 600px;
+      color: #eee;
+      font-size: clamp(14px, 1.2vw, 19px);
+    }
+    .row {
+      margin: 21px 0 34px;
+      flex-wrap: wrap;
+    }
+    .tools {
+      gap: 24px;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px 14px;
+      margin: 18px 0 42px;
+    }
+    #grid button {
+      font: 500 15px/1.35 system-ui;
+    }
+    #grid img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      display: block;
+      object-fit: cover;
+      border-radius: 3px;
+      margin-bottom: 10px;
+    }
+    [aria-current="true"] img {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [aria-current="true"] {
+      color: var(--accent);
+    }
+    small,
+    #grid span {
+      color: #b2b9b2;
+    }
+    #grid span {
+      font: 12px monospace;
+      margin-right: 10px;
+    }
+    h2 {
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: -0.5px;
+    }
+    footer {
+      border-top: 1px solid #ffffff21;
+    }
+    dialog {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      max-width: 100vw;
+      max-height: 100dvh;
+    }
+    dialog::backdrop {
+      background: #080908fa;
+    }
+    dialog img {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: contain;
+    }
+    .close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      color: white;
+    }
+    @media (max-width: 800px) {
+      #grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      figcaption {
+        position: static;
+        padding: 16px;
+        background: #1e231f;
+        display: block;
+      }
+      #view {
+        height: auto;
+        aspect-ratio: 16/9;
+      }
+      nav {
+        position: absolute;
+        right: 10px;
+        top: calc(51.75vw - 46px);
+      }
+      nav button {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+        background: #111b;
+      }
+      header small {
+        display: none;
+      }
+      .tools {
+        gap: 14px;
+      }
+      small,
+      a,
+      .tag {
+        font-size: 11px;
+      }
+      .row {
+        margin: 18px 0 28px;
+      }
+      footer {
+        align-items: start;
+      }
+      #grid button {
+        font-size: 14px;
+      }
+    }
+    details {
+      border-block: 1px solid #ffffff26;
+      margin: -12px 0 32px;
+      padding: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 500;
+    }
+    summary:hover {
+      color: var(--accent);
+    }
+    .inside {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 18px 0;
+      flex-wrap: wrap;
+    }
+    #graph {
+      background: #1d2220;
+      width: min(100%, 300px);
+      border-radius: 6px;
+    }
+    #story {
+      margin-top: 8px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    form,
+    #output {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    form {
+      align-items: end;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: #b2b9b2;
+      font-size: 13px;
+    }
+    input,
+    form button,
+    #output button {
+      padding: 10px 12px;
+      border: 1px solid #ffffff35;
+      border-radius: 5px;
+      color: inherit;
+      background: #1d2220;
+      font: 14px system-ui;
+    }
+    input {
+      width: 130px;
+    }
+    form button[type="submit"] {
+      background: var(--accent);
+      color: #111;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    canvas {
+      width: min(100%, 310px);
+      border-radius: 6px;
+    }
+    #output .tools {
+      margin: 12px 0;
+      flex-wrap: wrap;
+      justify-content: start;
+      gap: 8px;
+    }
+    #preview {
+      width: min(100%, 800px);
+      margin-bottom: 32px;
+    }
+    #status {
+      font-size: 15px;
+    }
+    #hint {
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    #output > div {
+      flex: 1;
+      min-width: min(100%, 300px);
+    }
+    @media (max-width: 620px) {
+      header b {
+        display: none;
+      }
+      input {
+        width: 92px;
+        padding: 7px;
+      }
+      form {
+        gap: 8px;
+      }
+    }
+  </style>
+  <header>
+    <a href="../index.html">Studio ↖</a
+    ><b
+      ><svg
+        width="27"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="#deff89"
+        stroke-width="2"
+      >
+        <path
+          d="M14 2 26 9 14 16 2 9Z M2 14 14 21 26 14 M2 19 14 26 26 19"
+        /></svg
+      >NexusFactory</b
+    ><small>Field studies &nbsp; / &nbsp; Vol. 01</small
+    ><a href="#collection">All worlds ↓</a>
+  </header>
+  <main>
+    <figure>
+      <button id="open" aria-label="View full render">
+        <img id="view" alt="" />
+      </button>
+      <figcaption>
+        <div aria-live="polite">
+          <div class="tag" id="category"></div>
+          <h1></h1>
+          <p></p>
+        </div>
+        <nav>
+          <button aria-label="Previous world" id="prev">←</button
+          ><button aria-label="Next world" id="next">→</button>
+        </nav>
+      </figcaption>
+    </figure>
+    <div class="row">
+      <small id="seed"></small>
+      <div class="tools">
+        <a id="recipe" download>Recipe ↓</a
+        ><a id="download" download>Reference ↓</a>
+      </div>
+    </div>
+    <form id="controls">
+      <label
+        >Seed<input id="number" type="number" min="0" max="4294967295" required
+      /></label>
+      <label
+        >Spread<input
+          id="spread"
+          type="number"
+          min=".55"
+          max="1.15"
+          step=".01"
+          value="1"
+          required
+      /></label>
+      <label
+        >Relief<input
+          id="relief"
+          type="number"
+          min=".5"
+          max="1.5"
+          step=".01"
+          value="1"
+          required
+      /></label>
+      <button type="submit">Generate layout</button
+      ><button type="button" id="reset">Reset</button>
+    </form>
+    <section id="output">
+      <canvas
+        width="616"
+        height="376"
+        aria-label="Generated height field with anchor links"
+      ></canvas>
+      <div>
+        <p id="status" role="status">Loading Kits…</p>
+        <div class="tools">
+          <button id="glb" disabled>Layout GLB ↓</button
+          ><button id="json" disabled>Layout JSON ↓</button>
+        </div>
+        <div class="tools" id="blender" hidden>
+          <button data-mode="preview">Preview</button
+          ><button data-mode="final">Render PNG ↓</button
+          ><button data-mode="blend">Blender file ↓</button>
+        </div>
+        <small id="hint"
+          >For Blender rendering run Studio with a local Kits checkout.</small
+        >
+      </div>
+    </section>
+    <img id="preview" hidden alt="Generated Blender preview" />
+    <details>
+      <summary>How this world was built</summary>
+      <div class="inside">
+        <svg
+          id="graph"
+          viewBox="0 0 300 170"
+          role="img"
+          aria-label="The twelve original layout points and their minimum spanning tree"
+        ></svg>
+        <div>
+          <small>Source layout &nbsp; / &nbsp; 12 points · 11 links</small>
+          <p id="story"></p>
+        </div>
+      </div>
+    </details>
+    <h2 id="collection">The collection</h2>
+    <div id="grid"></div>
+  </main>
+  <footer>
+    <small>Luminary Labs</small
+    ><small>NexusFactory &nbsp; × &nbsp; Blender Cycles</small>
+  </footer>
+  <dialog>
+    <img alt="" /><button class="close" aria-label="Close full render">
+      ×
+    </button>
+  </dialog>
+  <script type="module" src="./gallery.js"></script>
+</html>

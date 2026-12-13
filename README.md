@@ -67,3 +67,17 @@ Open **Factory Lab** from Creator Hub. Start with the 100-year harbor, select Im
 Explore distinguishes available operators and generators from planned and experimental work. Missing goal requests generate task descriptions for review. No submitted code is executed. Existing generator parameters and mesh boundaries determine how finely an asset can be edited.
 
 The deployed workspace imports the Kits API from its main channel. For local integration serve a common parent containing both checkouts and open /NexusFactory-Studio/src/workspace.html?kits=http://127.0.0.1:8080/NexusFactory-Kits/ from the same origin on port 8080. The engine and Three.js use the Creator Hub import map. See [agent interface documentation](https://github.com/LuminaryLabs-Dev/NexusFactory-Kits/blob/main/docs/universal.md).
+
+## Environment gallery
+
+Open [Environments](./environments/) from Creator Hub or Factory Lab. The ten reference renders are fixed. Change the seed, point spread and field relief, then choose Generate layout. Inspect the new height map and spanning tree or download the recipe, numerical layout and schematic GLB. Reference downloads always give the original image.
+
+Static hosting uses Kits from the main channel. Local rendering requires Blender 4.3 on PATH and a trusted sibling checkout of NexusFactory-Kits. From the Studio root run the following in Bash.
+
+```sh
+KITS=../NexusFactory-Kits npm run serve
+```
+
+Visit http://127.0.0.1:4173/environments/ for Preview, Render PNG and Blender file. This opt-in server binds to loopback and runs one Blender job at a time. The preview uses four samples at 640 × 360. Final PNGs use twelve at 1600 × 900. The original references also received a separate denoising pass. Static hosting does not run Blender.
+
+To exercise the sibling registry while this server runs, use `npm run validate:live-registry -- --registry http://127.0.0.1:4173/kits/registry.json`.

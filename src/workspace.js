@@ -220,7 +220,7 @@ function section(name) {
         el("p", x.status + " · " + x.id, d);
         el("p", x.description ?? x.out, d);
         if (x.kind === "generator")
-          button("Generate", () => load({ kitId: x.id, seed: 42 }), d);
+          button("Generate", () => load({ kitId: x.id, seed: x.environment?.seed ?? 42 }), d);
         if (x.kind === "operator")
           button(
             "Use operator",
