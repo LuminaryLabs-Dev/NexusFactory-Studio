@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factory Lab · NexusFactory Studio</title>
+    <link rel="stylesheet" href="workspace.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "nexusengine": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/index.js",
+          "nexusengine/foundation": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/foundation/index.js",
+          "nexusengine/domains/spatial/contracts": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/spatial/kits/spatial-kit/index.js",
+          "nexusengine/domains/asset": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/asset/index.js",
+          "nexusengine/domains/object/registry": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/object/kits/object-registry-kit/index.js",
+          "nexusengine/domains/presentation/registry": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/presentation/kits/presentation-kit/index.js",
+          "nexusengine/domains/world/runtime": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/world/world-domain.js",
+          "nexusengine/domains/world/scene": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/world/scene/kits/scene-kit/index.js",
+          "nexusengine/domains/authoring/contract": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/authoring/kits/authoring-domain-contract-kit/index.js",
+          "nexusengine/domains/authoring/project": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e/src/core-domains/authoring/project/kits/authoring-project-document-kit/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <a href="../index.html">← Creator Hub</a
+      ><strong>NEXUSFACTORY <span>/ Factory Lab</span></strong
+      ><span id="count">Connecting…</span>
+    </header>
+    <nav aria-label="Workspaces" id="tabs"></nav>
+    <main>
+      <aside>
+        <h1 id="title">Create</h1>
+        <div id="tools"></div>
+      </aside>
+      <section>
+        <div class="row">
+          <strong id="name">Assembly preview</strong
+          ><span role="status" id="status">Loading…</span>
+        </div>
+        <div id="view"></div>
+        <div class="row">
+          <button id="run">Generate</button><button id="check">Validate</button
+          ><button id="save">Save version</button
+          ><button id="download">JSON</button><button id="glb">GLB</button>
+        </div>
+        <pre id="report"></pre>
+      </section>
+    </main>
+    <script type="module" src="workspace.js"></script>
+  </body>
+</html>

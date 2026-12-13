@@ -59,3 +59,11 @@ The command does not use the local `NexusFactory-Kits` checkout. It requires net
 ## Animated sprite previews
 
 The [generic sprite viewer](docs/animated-sprite-viewer.md) reads animation metadata from any compatible Kit artifact. Generation logic remains in NexusFactory-Kits.
+
+## Factory Lab
+
+Open **Factory Lab** from Creator Hub. Start with the 100-year harbor, select Improve, raise one roof, repair and validate. Save a version to the local Library or download JSON and GLB. Inspect can isolate named meshes. The timeline slider reads annual simulation data while the preview displays the final assembly. Compose links two calculations. Create accepts the full recipe JSON for larger graphs.
+
+Explore distinguishes available operators and generators from planned and experimental work. Missing goal requests generate task descriptions for review. No submitted code is executed. Existing generator parameters and mesh boundaries determine how finely an asset can be edited.
+
+The deployed workspace imports the Kits API from its main channel. For local integration serve a common parent containing both checkouts and open /NexusFactory-Studio/src/workspace.html?kits=http://127.0.0.1:8080/NexusFactory-Kits/ from the same origin on port 8080. The engine and Three.js use the Creator Hub import map. See [agent interface documentation](https://github.com/LuminaryLabs-Dev/NexusFactory-Kits/blob/main/docs/universal.md).
