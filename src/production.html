@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Production · Nexus Factory</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "engine/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@8d762da3785dfbe8fa87fc904701e5fbca9090ce/src/",
+        "kits/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@0b2f1980274cfac619cebb1af1e99c38dbccd976/src/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0e1419;
+      color: #e4ecef;
+      font: 14px system-ui;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 14px 22px;
+      border-bottom: 1px solid #314047;
+    }
+    header strong {
+      margin-right: auto;
+    }
+    a,
+    summary {
+      color: #a7e6ce;
+      cursor: pointer;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      max-width: 100%;
+      background: #1b272e;
+      border: 1px solid #3c505c;
+      border-radius: 6px;
+      color: inherit;
+      padding: 7px;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    #run {
+      background: #afe8c9;
+      color: #14231c;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 260px minmax(300px, 1fr) 310px;
+    }
+    aside {
+      padding: 18px;
+      background: #121c22;
+      max-height: 75vh;
+      overflow: auto;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    label input {
+      width: 76px;
+    }
+    label select {
+      max-width: 60%;
+    }
+    details {
+      padding: 9px 0;
+      border-bottom: 1px solid #314047;
+    }
+    h2 {
+      font: 600 12px system-ui;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #98afb9;
+    }
+    #view {
+      height: 58vh;
+      background: #17232c;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 18px;
+      font-size: 12px;
+      color: #aadbcf;
+    }
+    textarea {
+      width: 100%;
+      height: 220px;
+      font: 12px monospace;
+    }
+    #status {
+      padding: 14px 22px;
+      overflow-wrap: anywhere;
+    }
+    #open {
+      width: 190px;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+      section {
+        order: -1;
+      }
+      aside {
+        max-height: none;
+      }
+      #view {
+        height: 45vh;
+      }
+    }
+  </style>
+  <header>
+    <a href="../index.html">Creator Hub</a
+    ><strong>NEXUS FACTORY &nbsp; / &nbsp; Production</strong
+    ><a href="workspace.html">Factory Lab</a>
+  </header>
+  <nav>
+    <select id="template" aria-label="Producer"></select
+    ><button id="run">Run</button><button id="step">Step</button
+    ><button id="pause">Pause</button><button id="resume">Resume</button
+    ><button id="cancel">Cancel</button
+    ><label><input type="checkbox" id="react" checked />Live inputs</label>
+  </nav>
+  <div role="status" id="status">Loading producers…</div>
+  <main>
+    <aside>
+      <h2>Inputs</h2>
+      <div id="params"></div>
+      <h2>Trigger</h2>
+      <select id="trigger">
+        <option>On demand</option>
+        <option>Interval</option></select
+      ><label
+        >Seconds<input id="interval" type="number" min="1" value="4"
+      /></label>
+      <h2>Library</h2>
+      <select id="library">
+        <option value="">Reopen saved…</option>
+      </select>
+    </aside>
+    <section>
+      <div id="view"></div>
+      <pre id="trace"></pre>
+    </section>
+    <aside>
+      <h2>Connections</h2>
+      <div id="nodes"></div>
+      <h2>Add capability</h2>
+      <select id="use"></select
+      ><button id="add">+</button>
+      <details>
+        <summary>Sequence definition</summary>
+        <textarea aria-label="Sequence JSON" id="definition"></textarea
+        ><button id="apply">Apply JSON</button>
+      </details>
+    </aside>
+  </main>
+  <footer>
+    <button id="save">Save to Library</button
+    ><button id="json">Recipe JSON</button><button id="glb">GLB</button
+    ><input id="open" type="file" accept=".json" aria-label="Open recipe" />
+  </footer>
+  <script type="module" src="production.js"></script>
+</html>

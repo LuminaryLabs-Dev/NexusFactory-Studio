@@ -1,3 +1,4 @@
+import { openRecipe } from "./recipe-replay.js";
 import { createNexusHost } from "./nexus-host.js";
 import { ViewerHost } from "./viewer-host.js";
 import { Mesh3DViewer } from "./viewers/mesh-3d.js";
@@ -41,6 +42,7 @@ const presets = {
   },
   Tree: { kitId: "factory-object-foliage-tree", seed: 42, params: {} },
 };
+let original = null, imported = false;
 let request = structuredClone(Object.values(presets)[0]),
   result,
   api,
@@ -76,7 +78,15 @@ function menu(values, fn, parent = tools) {
   x.onchange = safe(() => fn(x.value, x.selectedIndex));
   return x;
 }
-function load(q) {
+async function reopen(doc, fromLibrary = false) {
+  const token = ++revision;
+  const opened = await openRecipe(api.invoke, doc, fromLibrary);
+  if (token !== revision) return;
+  return load(opened.request, opened.proof, true);
+}
+function load(q, proof = null, external = false) {
+  original = proof;
+  imported = external;
   request = structuredClone(q);
   result = null;
   revision++;
@@ -91,15 +101,19 @@ async function run(cmd = "generate") {
   const id = ++revision;
   result = null;
   status("Running…");
-  const next = await api.invoke(cmd, request);
+  if (cmd === "repair") {
+    original = null;
+    imported = false;
+  }
+  const next = await api.invoke(cmd, original ?? request);
   if (id !== revision) return;
-  result = next;
   request = next.request;
-  const { artifact, history, product, checks, results } = result;
+  const { artifact, history, product, checks, results } = next;
   $("name").textContent =
     request.goal ?? request.kitId ?? request.operator ?? "Factory composition";
   $("report").textContent = json({
     digest: next.digest,
+    provenance: next.provenance,
     failed: checks?.filter((c) => !c.pass),
     checks: checks?.length,
     statistics: artifact?.statistics,
@@ -114,12 +128,18 @@ async function run(cmd = "generate") {
         ? "sprite-2d"
         : "image-2d";
     await engine.present(
-      { id: artifact.kitId, version: "1" },
+      next.provenance?.find(m => m.id === artifact.kitId) ?? { id: artifact.kitId },
       artifact,
       type,
       (a) => viewer.show(type, a),
       { isCurrent: () => revision === id },
     );
+    if (id !== revision) return;
+    const receipt = engine.recipe?.content;
+    if (receipt) {
+      const report = JSON.parse($("report").textContent);
+      $("report").textContent = json({ ...report, preview: receipt });
+    }
   } else if (product?.height || product?.open) {
     const c = el("canvas", null, $("view"));
     c.width = 770;
@@ -140,11 +160,16 @@ async function run(cmd = "generate") {
     }
   } else el("pre", json(product ?? results), $("view"));
   if (id === revision) {
-    status(next.valid ? "Passed" : "Review failed checks", !next.valid);
+    result = next;
+    const label = original?.provenance ? "Verified original replay" :
+      imported ? "Unverified historical input" : "Passed";
+    status(next.valid ? label : "Review failed checks", !next.valid);
     section(tab);
   }
 }
 function edit(q) {
+  original = null;
+  imported = false;
   request = q;
   result = null;
   revision++;
@@ -187,7 +212,10 @@ function section(name) {
     area.setAttribute("aria-label", "Recipe JSON");
     area.oninput = () => {
       try {
-        edit(JSON.parse(area.value));
+        const doc = JSON.parse(area.value);
+        if (doc.schema || doc.schemaVersion || doc.request || doc.digest)
+          throw Error("Open saved recipes through Library");
+        edit(doc);
         $("run").disabled = false;
       } catch {
         result = null;
@@ -408,10 +436,7 @@ function section(name) {
   } else if (name === "Improve") {
     if (result?.parts)
       button("Raise a roof by 0.35", async () => {
-        request = {
-          ...request,
-          offsets: { ...request.offsets, "house-1": 0.35 },
-        };
+        edit({ ...request, offsets: { ...request.offsets, "house-1": 0.35 } });
         await run();
       });
     button("Repair and recheck", () => run("repair"));
@@ -429,11 +454,11 @@ function section(name) {
     file.accept = ".json";
     file.onchange = safe(async () => {
       const doc = JSON.parse(await file.files[0].text());
-      await load(doc.request ?? doc);
+      await reopen(doc);
     });
     for (const x of saved())
       button(x.request.goal ?? x.request.kitId ?? x.id.slice(0, 12), () =>
-        load(x.request),
+        reopen(x, true),
       ).append(" · " + x.id.slice(0, 7));
   }
   $("run").disabled = false;
@@ -442,7 +467,8 @@ function saved() {
   return JSON.parse(localStorage.getItem("nexusfactory.recipes") ?? "[]");
 }
 async function download(format) {
-  const out = await api.invoke("export", { request, format });
+  if (!result) throw Error("Generate first");
+  const out = await api.invoke("export", { ...(original ?? { request }), format });
   const url = URL.createObjectURL(
       new Blob([format === "glb" ? out : json(out)]),
     ),
@@ -486,16 +512,18 @@ async function start() {
   $("run").onclick = safe(() => run());
   $("check").onclick = safe(async () => {
     if (!result) throw Error("Generate first");
-    const v = await api.invoke("validate", { request, digest: result.digest });
+    const token = revision;
+    const v = await api.invoke("validate", original ?? { request, digest: result.digest });
+    if (token !== revision) return;
     $("report").textContent = json(v);
-    status(v.valid ? "Replay passed" : "Replay failed", !v.valid);
+    status(!v.valid ? "Replay failed" : imported && !v.verified
+      ? "Current output valid · historical input unverified" : "Replay passed", !v.valid);
   });
   $("save").onclick = safe(async () => {
     if (!result) throw Error("Generate first");
-    const item = await api.invoke("register", {
-      request,
-      digest: result.digest,
-    });
+    const token = revision;
+    const item = await api.invoke("register", original ?? { request, digest: result.digest });
+    if (token !== revision) return;
     localStorage.setItem(
       "nexusfactory.recipes",
       json([item, ...saved().filter((x) => x.id !== item.id)]),

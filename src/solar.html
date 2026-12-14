@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Orrery · Nexus Factory</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "engine/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@8d762da3785dfbe8fa87fc904701e5fbca9090ce/src/",
+        "kits/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@0b2f1980274cfac619cebb1af1e99c38dbccd976/src/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #030611;
+      color: #f2f7ff;
+      font: 14px system-ui;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    header,
+    footer,
+    #hud {
+      position: fixed;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      left: 0;
+      right: 0;
+      top: 0;
+      padding: 20px 3%;
+      background: linear-gradient(#040813db, transparent);
+    }
+    strong {
+      letter-spacing: 0.21em;
+      margin-right: auto;
+      font-size: 13px;
+    }
+    a,
+    button,
+    input,
+    select {
+      border: 1px solid #ffffff32;
+      padding: 8px 13px;
+      border-radius: 24px;
+      background: #091220ba;
+      color: inherit;
+      font: inherit;
+      text-decoration: none;
+      backdrop-filter: blur(10px);
+    }
+    input {
+      width: 85px;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button.active,
+    button:hover {
+      background: #adf5dc;
+      color: #16262a;
+    }
+    footer {
+      bottom: 22px;
+      left: 3%;
+      right: 3%;
+    }
+    #hud {
+      left: 3%;
+      bottom: 92px;
+      display: block;
+      text-shadow: 0 2px 7px black;
+      pointer-events: none;
+    }
+    h1 {
+      font: 400 clamp(26px, 4vw, 60px) Georgia;
+      margin: 7px 0;
+    }
+    small {
+      color: #c8fff3;
+      letter-spacing: 0.17em;
+    }
+    #labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    #labels button {
+      position: absolute;
+      font: 12px system-ui;
+      background: #09122080;
+      pointer-events: auto;
+      border: none;
+      padding: 4px 8px;
+      transform: translateX(-50%);
+    }
+    #labels button:hover {
+      color: #aff;
+    }
+    #pause {
+      margin-left: auto;
+    }
+    #stats {
+      font-variant-numeric: tabular-nums;
+    }
+    #help {
+      font-size: 12px;
+      color: #e2eaf2;
+    }
+    @media (max-width: 720px) {
+      #hud {
+        bottom: 140px;
+      }
+      #help {
+        display: none;
+      }
+      button,
+      input,
+      select,
+      a {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+    }
+  </style>
+  <header>
+    <a href="../index.html">← Studio</a><strong>ORRERY</strong
+    ><label>Seed <input id="seed" value="42" maxlength="32" /></label
+    ><button id="build">Regenerate</button
+    ><select aria-label="Focus planet" id="planet"></select>
+  </header>
+  <div id="labels"></div>
+  <div id="hud">
+    <small id="eyebrow">NEXUS FACTORY / LIVE MODEL</small>
+    <h1 id="title">Solar system</h1>
+    <div id="stats">Growing the forest…</div>
+    <p id="help">
+      Scroll or pinch to zoom · Drag to orbit · Select a planet to follow it
+    </p>
+  </div>
+  <footer>
+    <button id="system" class="active">System</button
+    ><button id="globe">Earth</button><button id="canopy">Canopy</button
+    ><button id="range">Mountains</button><button id="grove">Forest</button
+    ><button id="pause">Pause</button
+    ><select id="speed" aria-label="Simulation speed">
+      <option value=".005">Slow</option>
+      <option value=".35" selected>Orbit</option>
+      <option value="8">Fast</option>
+    </select>
+  </footer>
+  <script type="module" src="solar.js"></script>
+</html>
