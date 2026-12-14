@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Living Atlas · Nexus Factory</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "engine/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@317959956c44065da243bb022868303543f96635/src/",
+        "kits/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@e07f5aca68e234b70889d978505c0098e14a207a/src/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #06121b;
+      color: #eefbfa;
+      margin: 0;
+      font: 14px system-ui;
+      overflow: hidden;
+      --mint: #b5f9cb;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    header,
+    footer,
+    aside,
+    #status {
+      position: fixed;
+      z-index: 2;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 10px;
+      background: #07161bea;
+      border: 1px solid #bfdfe82e;
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+    }
+    header {
+      left: 18px;
+      top: 18px;
+    }
+    footer {
+      left: 18px;
+      bottom: 20px;
+    }
+    aside {
+      right: 18px;
+      top: 18px;
+      width: 239px;
+      display: block;
+      padding: 17px;
+      max-height: calc(100vh - 36px);
+      overflow: auto;
+    }
+    #status {
+      left: 18px;
+      bottom: 87px;
+      max-width: calc(100vw - 296px);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    button,
+    input,
+    select,
+    .file {
+      font: inherit;
+      background: #ffffff10;
+      color: inherit;
+      border: 1px solid #d9edd620;
+      border-radius: 9px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    button:hover,
+    .file:hover,
+    button.on,
+    .primary {
+      color: #0c2325;
+      background: var(--mint);
+    }
+    option {
+      background: #0b2630;
+    }
+    input {
+      accent-color: #a7ffd0;
+      max-width: 100%;
+    }
+    input[type="range"] {
+      padding: 0;
+      width: 102px;
+    }
+    h1 {
+      font-weight: 500;
+      font-size: 25px;
+      letter-spacing: -1px;
+      margin: 9px 0;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 9px 0;
+    }
+    small,
+    b {
+      font: 600 11px monospace;
+      color: var(--mint);
+      letter-spacing: 1.1px;
+    }
+    p {
+      line-height: 1.55;
+      color: #c3d4db;
+      margin: 9px 0;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #ffffff25;
+      margin: 13px 0;
+    }
+    #number {
+      width: 76px;
+    }
+    .row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    #toggle {
+      display: none;
+    }
+    @media (max-width: 960px) {
+      footer,
+      header {
+        max-width: 94vw;
+        flex-wrap: wrap;
+        left: 3vw;
+      }
+      aside {
+        top: 84px;
+        right: 3vw;
+        max-height: 58vh;
+      }
+      #toggle {
+        display: block;
+      }
+      #status {
+        display: none;
+      }
+      header b {
+        display: none;
+      }
+      button,
+      input,
+      select,
+      .file {
+        font-size: 12px;
+        padding: 6px;
+      }
+    }
+  </style>
+  <header>
+    <b>NF / LIVING ATLAS　</b><button id="map">Atlas</button
+    ><button id="orbit">Orbit</button><button id="land">Surface</button
+    ><button id="lab">Grove</button><button id="toggle">☰</button>
+  </header>
+  <aside>
+    <small>EXPEDITION　/　10,000</small>
+    <h1 id="name">Preparing atlas</h1>
+    <div class="row">
+      <button id="prev">‹</button
+      ><input
+        aria-label="Planet number"
+        id="number"
+        type="number"
+        min="1"
+        max="10000"
+        value="1"
+      /><button id="go" class="primary">Go</button><button id="next">›</button>
+    </div>
+    <p id="info"></p>
+    <small>LOCAL LIFE & STRUCTURES</small>
+    <p id="forms"></p>
+    <hr />
+    <small>GROVE CONDITIONS</small>
+    <label
+      >Light<input type="range" id="light" min="0" max="1" step=".01" /></label
+    ><label
+      >Rain<input type="range" id="water" min="0" max="1" step=".01" /></label
+    ><label
+      >Wind<input type="range" id="wind" min="-1" max="1" step=".01" /></label
+    ><label
+      >Shyness<input type="range" id="shyness" min="0" max="1" step=".01"
+    /></label>
+    <div class="row">
+      <select id="species">
+        <option>Lantern</option>
+        <option>Sail</option>
+        <option>Fan</option></select
+      ><button id="plant">Plant</button>
+    </div>
+    <div class="row">
+      <button id="cut">Remove</button><button id="inspect">Branches</button>
+    </div>
+    <p id="detail"></p>
+    <hr />
+    <div class="row">
+      <button id="save">Save</button><button id="load">Restore</button
+      ><button id="json">JSON</button
+      ><label class="file" style="margin: 0"
+        >Open<input id="file" type="file" accept=".json" hidden /></label
+      ><button id="glb">Tree GLB</button>
+    </div>
+  </aside>
+  <div id="status" role="status">Building the universe…</div>
+  <footer>
+    <button id="play" class="primary">Pause</button
+    ><button id="step">+1 year</button><button id="jump">+10</button
+    ><select id="speed">
+      <option value=".5">½×</option>
+      <option value="1" selected>1×</option>
+      <option value="4">4×</option></select
+    ><button id="reset">Reset grove</button><button id="home">Center</button
+    ><button id="zoom">＋</button><button id="out">−</button>
+  </footer>
+  <script type="module" src="atlas.js"></script>
+</html>
