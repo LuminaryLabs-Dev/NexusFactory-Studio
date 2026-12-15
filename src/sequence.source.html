@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Encounter sequences · Nexus Factory</title>
+<style>body{background:#0a1019;color:#eee;font:17px/1.6 system-ui;max-width:860px;margin:5vh auto;padding:20px}a,#trace{color:#93d7c0}label{display:block;margin-top:15px}textarea,input,button,select{background:#172738;color:inherit;border:1px solid #427575;border-radius:6px;padding:10px;font:inherit;max-width:100%;box-sizing:border-box}button{cursor:pointer;margin:6px}textarea{display:block;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<a href="../">← Creator Hub</a><h1>Encounter sequences</h1>
+<p>Open a .nexus encounter producer. Inspect property bindings, revise dialogue and rehearse choices with a fresh state. The game decides whether a route is open.</p>
+<input id="file" type="file" accept=".nexus"><div id="status" role="status"></div>
+<section id="preview" hidden>
+<label>Scene <select id="beat"></select></label>
+<label>Speaker <input id="actor"></label><label>Line <textarea rows="4" id="line"></textarea></label>
+<button id="apply">Validate edit</button><button id="reset">Restart rehearsal</button><button id="save">Download .nexus</button>
+<h2 id="current"></h2><p id="speech"></p><div id="actions"></div>
+<pre id="trace"></pre><details><summary>Mapped properties</summary><pre id="bindings"></pre></details></section>
+<script>/*BUNDLE*/</script></html>
