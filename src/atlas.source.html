@@ -9,8 +9,8 @@
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-        "engine/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@317959956c44065da243bb022868303543f96635/src/",
-        "kits/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@e07f5aca68e234b70889d978505c0098e14a207a/src/"
+        "engine/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusEngine@6ad6b7a4b24160f91b5feb1cdff0a5218aab5c87/src/",
+        "kits/": "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@e2ed81c942c4d6aecab4a8eee61dafc5f54d60a7/src/"
       }
     }
   </script>
@@ -191,6 +191,14 @@
     <p id="info"></p>
     <small>LOCAL LIFE & STRUCTURES</small>
     <p id="forms"></p>
+    <details>
+      <summary style="cursor:pointer;color:var(--mint)">Behavior preview</summary>
+      <label>Range (m)<input id="distance" type="range" min="1" max="40" value="5"/></label>
+      <label><input id="permit" type="checkbox"/> Recognized visitor</label>
+      <button id="think">Step decisions</button>
+      <button id="forget">Reset memory</button>
+      <p id="actors" aria-live="polite">Step to compare a grazer, hunter, warden and keeper.</p>
+    </details>
     <hr />
     <small>GROVE CONDITIONS</small>
     <label

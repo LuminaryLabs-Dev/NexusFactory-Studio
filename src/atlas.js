@@ -1,4 +1,5 @@
 import * as T from "three";
+import {behaviorProducer,behaviorKit} from "kits/frontier.js";
 import { createFactoryService } from "engine/core-domains/factory/services.js";
 import {
   atlas,
@@ -493,6 +494,7 @@ async function visit(id, next = "orbit") {
         );
     sim = session;
     world = w;
+    resetActors();
     h.digest = digest;
     book.set(id, h);
     selected = 0;
@@ -731,6 +733,25 @@ function frame(now) {
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
+const behavior = createFactoryService(id=>id===behaviorKit.id?behaviorKit:undefined).open(behaviorProducer);
+const cast = ["grazer","hunter","warden","keeper"];
+let sessions, epoch=0;
+function resetActors(){
+  ++epoch;
+  sessions=cast.map(()=>behavior.fork().evolving({}));
+  $("actors").textContent="Step to compare a grazer, hunter, warden and keeper.";
+}
+$("forget").onclick=resetActors;
+$("think").onclick=async()=>{
+  const local=epoch, range=Number($("distance").value),permit=$("permit").checked;
+  $("think").disabled=true;
+  try{
+    const decisions=await Promise.all(sessions.map((session,i)=>session.step({role:cast[i],sense:{range,permit}})));
+    if(epoch!==local)return;
+    $("actors").textContent=range+" m · "+decisions.map(({outputs:{state}},i)=>cast[i]+" → "+state.action+" ("+state.condition+")").join(" · ");
+  }catch(e){resetActors();notify(e.message)}
+  finally{$("think").disabled=false}
+};
 async function start() {
   await visit(0, "map");
   requestAnimationFrame(frame);
