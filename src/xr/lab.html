@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XR Interaction Lab · Nexus Factory Studio</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<header><a href="../../index.html" aria-label="Back to Studio"><b>NF</b> Studio</a>
+  <h1>XR Interaction Lab</h1><span id="rate"></span>
+  <button id="vr" disabled>Checking VR</button>
+</header>
+<main>
+  <aside id="list"><h2>Fixture library</h2><nav aria-label="Fixtures"></nav></aside>
+  <section>
+    <canvas id="scene" aria-label="3D interaction surface. Drag the object to operate it. Drag outside to orbit. Scroll to zoom." tabindex="0"></canvas>
+    <div id="label"><small id="tag">WORKSTATION</small><h2 id="title">Preparing rig…</h2></div>
+    <div id="readout"><output id="value"></output><div><i id="bar"></i></div></div>
+    <canvas hidden id="trackingView" width="300" height="240" aria-label="Live rig elevation"></canvas>
+    <div id="deck"><div id="state" role="status"></div>
+      <div id="keypad"><button id="use">Use</button><button id="room">Room</button><button id="reset">Reset</button>
+      <button id="options" aria-expanded="false">Inspect</button></div>
+    </div>
+  </section>
+  <aside id="inspector">
+    <h2>Rig &amp; environment</h2>
+    <label>Seed <input type="number" id="seed" min="0" max="4294967295" value="47"></label>
+    <label>Hand <select id="side"><option>Right</option><option>Left</option></select></label>
+    <label>Eye height <select id="height"><option value="1.64">1.64 m</option><option value="1.23">Seated 1.23 m</option><option value="1.85">1.85 m</option></select></label>
+    <label>Gravity <select id="gravity"><option value="1">1 g</option><option value="0">Zero g</option><option>0.16</option><option>0.38</option><option>2</option></select></label>
+    <label>Anchor points <input type="checkbox" id="anchors"></label>
+    <label>Collider <input type="checkbox" id="bounds"></label>
+    <label>Moving base <input type="checkbox" id="motion"></label>
+    <label>Rig mirror <input type="checkbox" id="mirror"></label>
+    <label>Tracking <input type="checkbox" id="tracked" checked></label>
+    <h2>Live inspection</h2>
+    <div id="spec"></div>
+    <div class="row"><button id="stress">Test 100</button><button id="replay">Replay</button></div>
+    <button id="export">Export report ↓</button>
+    <p id="result" aria-live="polite"></p>
+    <p>Drag the fixture to operate it. Drag outside to orbit. Scroll to zoom. Use F or gamepad A to activate. In VR, point and squeeze the trigger. Open Room and walk with WASD. In VR, turn to face each station.</p>
+  </aside>
+</main>
+<script type="module" src="./lab.js"></script>
+</body></html>

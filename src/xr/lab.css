@@ -1,0 +1,49 @@
+*{box-sizing:border-box}body{margin:0;background:#0b1419;color:#eaf3ee;font:14px system-ui,sans-serif;--line:#263740;--mint:#a2f7d4}
+header,header a,label,#keypad,.row{display:flex;align-items:center;gap:8px}
+header{height:66px;padding:0 20px;border-bottom:1px solid var(--line)}
+header a{color:var(--mint);text-decoration:none;font-weight:600}b{font:800 14px monospace;color:#11211e;background:var(--mint);padding:7px;border-radius:6px}
+h1{font-size:17px;font-weight:550;border-left:1px solid var(--line);padding-left:18px;margin-left:12px}
+#rate{margin-left:auto;color:#afc4cc;font:12px monospace}
+button,select,input{font:inherit;font-size:13px;color:inherit;background:#16262e;border:1px solid #354951;border-radius:7px;padding:9px 12px;cursor:pointer;accent-color:var(--mint)}
+button:disabled{cursor:default;opacity:.56}button:hover:not(:disabled),button:focus-visible{border-color:var(--mint)}
+main{display:grid;grid-template-columns:185px minmax(0,1fr) 266px;height:calc(100dvh - 66px)}
+aside{padding:18px 15px;overflow:auto;scrollbar-width:thin}
+aside h2,small,nav span{font:600 11px monospace;color:var(--mint);letter-spacing:1.5px;text-transform:uppercase;display:block}
+aside h2{padding-bottom:13px;margin:5px 0 12px;border-bottom:1px solid var(--line)}
+nav button{width:100%;padding:8px 5px;color:#c3d2d8;background:none;text-align:left;border-color:transparent}
+nav span{margin:19px 4px 5px;color:#91a8b0;font-size:10px}
+nav em{font:11px monospace;color:#7e9da7;padding:0 8px 0 3px}
+nav button[aria-pressed=true]{background:#193635;color:var(--mint);border-color:#33594f}
+nav button[aria-pressed=true] em{color:inherit}
+section{position:relative;overflow:hidden;background:#14222e}
+canvas{width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px;cursor:grab}
+#label,#readout{position:absolute;top:26px;pointer-events:none;text-shadow:0 1px 7px #000}
+#label{left:26px}#label h2{margin:6px 0;font:400 clamp(24px,3vw,44px) Georgia,serif}
+#readout{right:24px;text-align:right;font:17px monospace;color:#ffda9e}
+#readout div{width:90px;height:3px;background:#354951;margin-top:7px;margin-left:auto}#bar{display:block;height:100%;background:#ffda9e}
+#deck{position:absolute;left:50%;transform:translateX(-50%);bottom:23px;text-align:center;width:96%;pointer-events:none}
+#keypad{justify-content:center;margin:auto;pointer-events:auto;width:max-content}
+#state{color:#fff;font-size:13px;margin-bottom:12px;text-shadow:0 1px 5px #000}
+#use{font-weight:650;background:var(--mint);border-color:var(--mint);color:#12241d;min-width:108px}
+#options{display:none}
+label{justify-content:space-between;margin:10px 0;color:#c1d1d4;font-size:13px}select,input{padding:6px 5px;width:124px}input[type=checkbox]{width:16px;height:16px}
+label+h2{margin-top:24px}
+#spec{white-space:pre-line;font:12px/1.65 monospace;color:#bdd3d5;margin-bottom:15px}
+.row button,#export{flex:1;width:100%}#export{margin-top:8px}
+p{color:#9fb7be;font:12px/1.6 system-ui}#result{color:#ffda9e}
+@media(max-width:975px){main{grid-template-columns:167px minmax(0,1fr)}#options{display:block}
+#inspector{display:none;position:absolute;bottom:84px;right:10px;z-index:3;width:265px;background:#0b1419;border:1px solid #66838f;border-radius:12px;max-height:calc(100dvh - 160px)}
+#inspector.open{display:block}}
+@media(max-width:675px),(max-height:520px){
+header{height:52px;padding:0 8px}header a{font-size:0}header h1{border:0;margin:0;padding:0;font-size:14px}#vr{margin-left:auto;font-size:11px}#rate{display:none}
+main{display:flex;flex-direction:column;height:calc(100dvh - 52px)}
+#list{padding:6px;flex-shrink:0;scrollbar-width:none}#list h2,nav span{display:none}nav{display:flex;width:max-content}
+nav button{width:auto;padding:8px;white-space:nowrap}section{flex:1}
+#label{top:14px;left:12px}#label h2{font-size:21px}#readout{top:15px;right:12px;font-size:13px}
+#deck{bottom:10px}#state{margin-bottom:5px;font-size:12px}
+}
+@media(max-height:520px){#state{display:none}#label small{display:none}#deck{left:8px;transform:none;width:max-content}}
+
+#trackingView{position:absolute;width:150px;height:120px;background:#0d1b24de;pointer-events:none;top:110px;left:15px;border:1px solid #517b88;border-radius:9px}
+#trackingView[hidden]{display:none}
+@media(max-width:380px){#keypad button{padding:8px 6px}#use{min-width:75px}}

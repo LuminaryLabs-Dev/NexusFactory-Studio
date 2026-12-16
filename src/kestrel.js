@@ -1,7 +1,7 @@
 import {stage} from './kestrel-stage.js'
 import {saveImage,sheet} from './kestrel-sheet.js'
 
-const revision='e3a5ae4c1c9af86966476237090bc846f1f4bd93'
+const revision='4334d1f2e72a21c606773a9819ac9bf925545767'
 const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname) &&
   location.pathname.includes('/NexusFactory-Studio/')
 const kits=local?'../../NexusFactory-Kits/src/kestrel/':

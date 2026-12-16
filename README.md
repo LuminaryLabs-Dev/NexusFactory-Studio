@@ -100,3 +100,15 @@ python -B tests/kestrel-review.py ../evidence/gauge/Evidence/Pass-02/Seed-Manife
 ```
 
 Use `--kits seat,gauge` to limit the run. Use `--smoke 3` for short tests. Compare the first two passes at the same seeds after changing the generator. Keep their source revisions with the output, especially for local sibling runs. A sheet manifest records the rendered seed inputs and artifact digests. It is independent of Factory Lab recipe files.
+
+## XR Interaction Lab
+
+Open **XR Lab** in the hub to try 15 Kestrel fixtures. Drag an object or press F to operate it, drag the background to orbit and scroll to zoom. Gamepad A operates the selected fixture. **Room** places the fixtures around a shared floor with WASD movement and drag-to-look. Choose a fixture in the library to reset and face its station. On narrow screens, open **Inspect** for tools.
+
+- Try the lever with both anchor points and collider overlays. The bench inspects the manufacturing envelope and initial anchors at rest. Fixture controls and room geometry use the same generated models.
+- Switch to zero gravity, select the orange and change gravity to 1 g. The loose object should settle on its support. The 120 Hz contact probe uses the Engine coupled solver for a single movable mass and level support. Other movements use generated stops and bounded displacement. The room is an interaction demonstrator, with no general environment collision simulation.
+- Enable **Rig mirror** for a front projection of the head and hands. Drop tracking to cancel manipulation. Change eye height for seated and standing previews. **Replay** scrubs the recent fixture motion, and **Export report** saves the rig snapshot, interaction events, recorded poses and probe results locally.
+- **Test 100** compares repeated generations and runs simulated hand and floor-contact probes over 100 consecutive seeds. This measures interaction logic independently of visual and headset acceptance.
+- On supported HTTPS or localhost browsers, click **Enter VR**. The session needs local-floor and accepts optional hand tracking. Use a tracked ray or fingertip proximity to target a fixture and pinch or press a trigger to operate it. Exit through the headset session menu.
+
+Build locally with sibling checkouts of NexusEngine, NexusEngine-Kits and NexusFactory-Kits at the workflow revisions. Run `npm ci`, `XR_STRESS=1 npm run validate`, then `node scripts/bundle-xr.mjs`. Serve the generated dist directory over localhost and open /src/xr/lab.html. Pages stages the complete hub before running this bundler. No headset or network API is required to inspect or operate the flat lab after loading.

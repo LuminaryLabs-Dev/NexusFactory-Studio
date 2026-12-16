@@ -1,0 +1,7 @@
+import {mkdirSync,copyFileSync} from 'node:fs'
+import {bundle} from './xr-build.mjs'
+const out='dist/src/xr'
+mkdirSync(out,{recursive:true})
+for(const file of ['lab.html','lab.css'])copyFileSync('src/xr/'+file,out+'/'+file)
+copyFileSync('node_modules/three/LICENSE',out+'/THREE-LICENSE.txt')
+await bundle({entryPoints:['src/xr/lab.js'],outfile:out+'/lab.js'})
