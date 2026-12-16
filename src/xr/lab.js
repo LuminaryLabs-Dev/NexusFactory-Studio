@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createXRRig,sampleWebXR} from 'rig'
+import {createXRRig,sampleWebXR} from 'nexusengine/domains/xr'
 import {generateFixture} from 'kits/kestrel/fixtures.js'
 import {solveCoupled} from 'nexusengine/domains/physics/solver'
 import {stage} from './stage.js'

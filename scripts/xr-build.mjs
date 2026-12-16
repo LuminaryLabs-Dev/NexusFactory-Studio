@@ -13,7 +13,7 @@ const exports=JSON.parse(readFileSync(engine+'/package.json')).exports
 export const bundle=options=>build({
   ...options,
   bundle:true,format:'esm',minify:true,target:'es2022',
-  alias:{kits:repo('NexusFactory-Kits','kestrel-kits')+'/src',rig:repo('NexusEngine-Kits')+'/kits/xr/xr-rig-kit/index.js'},
+  alias:{kits:repo('NexusFactory-Kits','kestrel-kits')+'/src'},
   plugins:[{name:'engine-exports',setup(api){
     api.onResolve({filter:/^nexusengine(\/|$)/},({path})=>{
       const relative=exports[path.replace(/^nexusengine/,'.')]

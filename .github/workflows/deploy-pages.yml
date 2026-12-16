@@ -42,14 +42,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: LuminaryLabs-Dev/NexusEngine
-          ref: 822abbd4b5f83f9356577ca6b5443996111dc9cc
+          ref: d5ca7f190cd3216e25c0af065a1de5e1dcbbb440
           path: NexusEngine
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          repository: LuminaryLabs-Dev/NexusEngine-Kits
-          ref: 5451893f98a89d1c3310ae4a5974de9ee39511c4
-          path: NexusEngine-Kits
           persist-credentials: false
 
       - name: Install pinned build tools and validate Studio

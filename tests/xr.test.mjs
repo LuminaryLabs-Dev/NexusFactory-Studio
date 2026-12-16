@@ -14,12 +14,12 @@ test('XR Lab route, fixture coverage and hand ownership',()=>{
 
 // Studio alone can run unit tests. The deployment build checks out all pinned peers.
 const locate=name=>['./'+name,'../'+name].find(p=>existsSync(p+'/package.json'))
-const engine=locate('NexusEngine'),rig=locate('NexusEngine-Kits'),kits=locate('kestrel-kits')||locate('NexusFactory-Kits')
-test('Selected fixture seeds reproduce and pass controller and gravity probes',{skip:!(engine&&rig&&kits)},async()=>{
+const engine=locate('NexusEngine'),kits=locate('kestrel-kits')||locate('NexusFactory-Kits')
+test('Selected fixture seeds reproduce and pass controller and gravity probes',{skip:!(engine&&kits)},async()=>{
   const {bundle}=await import('../scripts/xr-build.mjs')
   const result=await bundle({stdin:{contents:[
     "export {generateFixture} from 'kits/kestrel/fixtures.js'",
-    "export {createXRRig} from 'rig'",
+    "export {createXRRig} from 'nexusengine/domains/xr'",
     "export {solveCoupled} from 'nexusengine/domains/physics/solver'"
   ].join(';'),resolveDir:process.cwd()},write:false})
   const {generateFixture,createXRRig,solveCoupled}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
