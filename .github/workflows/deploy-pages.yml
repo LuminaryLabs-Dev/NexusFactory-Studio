@@ -17,6 +17,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      KITS_REVISION: e3a5ae4c1c9af86966476237090bc846f1f4bd93
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,6 +34,25 @@ jobs:
       - name: Validate Studio
         run: npm run validate
 
+      - name: Check out the Kestrel renderer and its generator dependencies
+        uses: actions/checkout@v6
+        with:
+          repository: LuminaryLabs-Dev/NexusFactory-Kits
+          ref: ${{ env.KITS_REVISION }}
+          path: kestrel-kits
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE
+            /src/foundation/random.js
+            /src/kestrel/index.js
+            /src/kestrel/hardware.js
+            /src/kestrel/instruments.js
+            /src/kestrel/pilot.js
+            /src/kestrel/assembly.js
+            /src/kestrel/view.js
+            /src/kestrel/geometry.js
+
       - name: Stage static site
         run: |
           rm -rf dist
@@ -39,6 +60,26 @@ jobs:
           cp index.html styles.css dist/
           cp -R src dist/src
           touch dist/.nojekyll
+
+      - name: Stage the pinned Kestrel modules and Three.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C kestrel-kits rev-parse HEAD)" = "$KITS_REVISION"
+          grep -Fqx "const revision='$KITS_REVISION'" src/kestrel.js
+          kits="dist/vendor/kits/$KITS_REVISION"
+          mkdir -p "$kits"/{foundation,kestrel}
+          cp kestrel-kits/LICENSE "$kits/"
+          cp kestrel-kits/src/foundation/random.js "$kits/foundation/"
+          cp kestrel-kits/src/kestrel/{index,hardware,instruments,pilot,assembly,view,geometry}.js "$kits/kestrel/"
+
+          three=dist/vendor/three-0.180.0
+          mkdir -p "$three"
+          archive="$RUNNER_TEMP/three-0.180.0.tgz"
+          curl --fail --silent --show-error --retry 3 --output "$archive" https://registry.npmjs.org/three/-/three-0.180.0.tgz
+          expected='o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w=='
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$expected"
+          tar -xzf "$archive" --strip-components=1 -C "$three" package/LICENSE package/build/three.{module,core}.min.js
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

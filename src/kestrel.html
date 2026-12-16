@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kestrel · Nexus Factory Studio</title>
+  <link rel="stylesheet" href="kestrel.css">
+</head>
+<body>
+<header>
+  <a href="../index.html"><span class="mark">N</span> Creator Hub</a>
+  <span class="crumb">/</span><strong>Kestrel</strong><span class="tag">Kit inspector</span>
+  <span id="source"></span>
+</header>
+<main>
+  <aside>
+    <h2>Kit library <span id="total"></span></h2>
+    <nav id="library" aria-label="Kestrel kits"></nav>
+    <select id="mobile" aria-label="Select a kit"></select>
+  </aside>
+  <article>
+    <section class="top">
+      <div><small id="code">Nexus Factory</small><h1 id="title">Kestrel</h1></div>
+      <div class="switch">
+        <button id="one" aria-pressed="true">Inspect</button>
+        <button id="many" aria-pressed="false" disabled>Sheet</button>
+      </div>
+    </section>
+    <section id="preview">
+      <section class="panes">
+        <div id="slot"><canvas id="model" tabindex="0" aria-label="3D model. Drag to orbit, Shift drag to move, scroll to zoom."></canvas><b id="tag"></b></div>
+        <div id="reference" hidden><canvas id="ref" aria-label="Pinned comparison"></canvas><b id="pinned"></b></div>
+      </section>
+      <div class="tools">
+        <select id="mode" aria-label="Render mode">
+          <option value="surface">Surface</option>
+          <option value="wire">Wireframe</option>
+          <option value="silhouette">Silhouette</option>
+        </select>
+        <select id="view" aria-label="Camera">
+          <option value="studio">Studio</option>
+          <option value="orbit">Orbit</option>
+          <option value="eye">First person</option>
+        </select>
+        <button id="bounds" aria-pressed="false">Bounds</button>
+        <button id="reset">Reset view</button>
+        <button id="closeup">Close-up PNG</button>
+      </div>
+      <div class="stats">
+        <div><small>Width × Height × Depth</small><output id="size"></output></div>
+        <div><small>Parts</small><output id="parts"></output></div>
+        <div><small>Triangles</small><output id="tris"></output></div>
+      </div>
+      <p>Drag to rotate · Shift drag to move · Scroll to zoom</p>
+    </section>
+    <section id="sheet" hidden>
+      <div id="grid"></div>
+      <p id="caption">Choose a tile to reopen its exact inputs.</p>
+    </section>
+    <output id="status" role="status">Loading the kit library…</output>
+  </article>
+  <aside>
+    <h2>Seed explorer</h2>
+    <fieldset id="editor">
+      <label for="seed">Seed</label>
+      <div class="seed">
+        <button id="prev" aria-label="Previous seed">−</button>
+        <input id="seed" type="number" min="0" max="4294967295" value="1">
+        <button id="next" aria-label="Next seed">+</button>
+      </div>
+      <button id="pin">Pin for comparison</button>
+      <label for="value">Actuation <output id="v"></output></label>
+      <input id="value" type="range" min="0" max="1" step=".01" value=".55">
+      <label for="wear">Wear <output id="w"></output></label>
+      <input id="wear" type="range" min="0" max="1" step=".01" value=".3">
+      <label for="lod">Detail</label>
+      <select id="lod"><option value="0">LOD 0 · High</option><option value="1">LOD 1 · Low</option></select>
+      <details>
+        <summary>Environment</summary>
+        <label for="gravity">Gravity (g)</label>
+        <input id="gravity" type="number" min=".05" max="4" step=".05" value="1">
+        <label for="reality">Reality</label>
+        <select id="reality"><option>0</option><option>1</option><option>2</option></select>
+        <label for="family">Shipyard</label>
+        <select id="family"><option value="">From seed</option><option>0</option><option>1</option><option>2</option><option>3</option></select>
+      </details>
+    </fieldset>
+    <h2>Contact sheet</h2>
+    <label for="start">First seed</label>
+    <input id="start" type="number" min="0" max="4294967196" value="1">
+    <button class="primary" id="batch" disabled>Generate 100</button>
+    <progress hidden id="progress" max="100" aria-label="Rendered tiles"></progress>
+    <div class="files">
+      <button id="png" disabled>Save PNG</button>
+      <button id="json" disabled>Save JSON</button>
+    </div>
+    <button id="open">Open manifest + optional PNG</button>
+    <input id="file" type="file" hidden multiple accept=".json,.png">
+  </aside>
+</main>
+<script type="module" src="./kestrel.js"></script>
+</body>
+</html>

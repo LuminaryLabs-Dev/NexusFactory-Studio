@@ -81,3 +81,22 @@ KITS=../NexusFactory-Kits npm run serve
 Visit http://127.0.0.1:4173/environments/ for Preview, Render PNG and Blender file. This opt-in server binds to loopback and runs one Blender job at a time. The preview uses four samples at 640 × 360. Final PNGs use twelve at 1600 × 900. The original references also received a separate denoising pass. Static hosting does not run Blender.
 
 To exercise the sibling registry while this server runs, use `npm run validate:live-registry -- --registry http://127.0.0.1:4173/kits/registry.json`.
+
+## Kestrel contact sheets
+
+Follow **Kestrel** in Creator Hub. Choose a kit and its inputs, then set **First seed** and choose **Generate 100**. The ten rows run left to right in ascending order. Select a tile to reconstruct its model and compare its full SHA-256 with the saved record. Save both the 5120 × 5120 PNG and the seed JSON. Select both together in **Open manifest + optional PNG** to verify the image hash and recover the clickable sheet. The JSON alone opens a numbered seed list. Reopen against the same generator revision. A mismatch means the recorded model did not replay exactly.
+
+**Pin for comparison** holds a reference while you change seed, actuation, wear, environment or detail. Drag to rotate, Shift drag to pan and scroll to zoom. Bounds are world-axis-aligned mesh extents. First person uses the seated pilot origin in the cockpit and interior. These previews inspect geometry and input response. They do not simulate collision or prove physical fit.
+
+The Studio page uses the Kits model builder and Three.js 0.180.0. For local integration, serve the sibling checkouts on loopback at `/NexusFactory-Studio/`, `/NexusFactory-Kits/` and `/A-Ghost-Above/` with the game's Three.js dependency installed. The Pages build stages the required Kits files and the two Three.js modules with their licenses on the Studio origin. It verifies the Kits commit and the npm archive’s SHA-512 before publishing. Use the sibling layout for a local source checkout or serve the staged site at the loopback root. WebGL 2 and a secure context (HTTPS or loopback) are required.
+
+For headless rendering install Python Playwright and Chromium. Set `BROWSER_PATH` to the executable if needed. Run from Studio with the same sibling checkouts. The script serves the required modules locally and uses the same sheet renderer as the browser.
+
+```sh
+python scripts/kestrel-sheets.py --out ../evidence --pass-name Pass-01 --start 1 --workers 2
+python scripts/kestrel-sheets.py --out ../evidence --pass-name Pass-02 --start 1 --workers 2
+python scripts/kestrel-sheets.py --out ../evidence --pass-name Independent-Seeds --start 101 --workers 2
+python -B tests/kestrel-review.py ../evidence/gauge/Evidence/Pass-02/Seed-Manifest.json --out ../review/studio/ui
+```
+
+Use `--kits seat,gauge` to limit the run. Use `--smoke 3` for short tests. Compare the first two passes at the same seeds after changing the generator. Keep their source revisions with the output, especially for local sibling runs. A sheet manifest records the rendered seed inputs and artifact digests. It is independent of Factory Lab recipe files.
