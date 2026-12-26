@@ -2,6 +2,10 @@
 
 A thin, registry-driven visual host for `NexusFactory-Kits`.
 
+## Studio 0.4.0
+
+[Open Studio](https://luminarylabs-dev.github.io/NexusFactory-Studio/) and try [Discover and remix](docs/remix.md). Search for a model or factory, inspect the steps and choose Remix to create a private copy. Change the parts, compare, validate and save a new version. Find your editable copies in Collection. The original recipe and all eight specialist tools remain accessible.
+
 ## Studio 0.3.0
 
 [Open Studio](https://luminarylabs-dev.github.io/NexusFactory-Studio/) or read the [release and rollback guide](docs/forge-ui.md). The four primary destinations are available without level requirements.

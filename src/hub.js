@@ -1,3 +1,7 @@
+import { indexLibrary } from "../library/remix/discovery.js";
+import { publication } from "../library/remix/curation.js";
+import { fresh, createVault, backupType } from "./remix-vault.js";
+import { createEditor } from "./remix-editor.js";
 import { icon } from "./icons.js";
 import {
   familyOf,
@@ -90,6 +94,7 @@ export function createHub({
   registry,
   forge,
   openVisual,
+  currentInputs,
   download,
   thumbnails,
   getRecent,
@@ -109,7 +114,8 @@ export function createHub({
     byId = new Map(),
     editors = {},
     thumbs = {},
-    searchIndex = new Map();
+    searchIndex = indexLibrary([]),
+    nativeThumbs = {};
   let active = null,
     page = "discover",
     filter = "All",
@@ -128,6 +134,322 @@ export function createHub({
   const api = () =>
     import(new URL("src/unified/index.js", registry.registryUrl).href);
   const valid = (m) => (!m ? false : preview(m));
+  let storage,
+    editing,
+    mixId,
+    formInputs,
+    mode = "all",
+    mine = "all";
+  try {
+    storage = globalThis.localStorage;
+  } catch {}
+  const vault = createVault(storage, notify);
+  const local = () => import("../library/remix/index.js");
+  const title = (d) =>
+    get(d.studio.origin.id)?.displayName ?? d.studio.origin.id;
+  const write = (d) => saveFile(d.id + ".nexus", d);
+  function showPersonal(root, rows) {
+    const list = el("div", "personal-list");
+    for (const row of rows) {
+      const d = row.doc,
+        saved = row.versions.some((v) => v.revision === d.revision);
+      const tile = el("article", "personal-tile");
+      const b = button("", () => openCopy(d.id), "personal-open");
+      const m = get(d.studio.origin.id);
+      const poster = m
+        ? card(m, 0).querySelector(".illustration")
+        : icon("create");
+      const shot = loadList("remix-posters").find(
+        (p) => p.id === d.id && p.digest === d.revision,
+      );
+      if (shot?.image?.startsWith?.("data:image/webp;base64,") && m) {
+        const img = el("img");
+        img.alt = "";
+        img.src = shot.image;
+        poster.replaceChildren(img);
+      }
+      const label = el("div", "personal-label");
+      label.append(
+        el("strong", "", d.studio.title),
+        el("small", "", (saved ? "Saved" : "In progress") + " · v" + d.version),
+        el("small", "", "From " + title(d)),
+      );
+      b.append(poster, label);
+      const more = button("↓", () => write(d));
+      more.title = "Download .nexus";
+      more.setAttribute("aria-label", "Download " + d.studio.title);
+      tile.append(b, more);
+      list.append(tile);
+    }
+    root.append(list);
+  }
+  function myFactories() {
+    const rows = vault.list(),
+      root = $("mix-collection");
+    root.replaceChildren();
+    $("mix-backup").disabled = !rows.length;
+    if (!rows.length) return;
+    const strip = el("div", "strip");
+    strip.append(el("h2", "", "My factories"), el("span", "", rows.length));
+    const modes = el("div", "mix-tabs");
+    for (const [key, label] of [
+      ["all", "All remixes"],
+      ["working", "In progress"],
+      ["saved", "Saved"],
+      ["published", "Published"],
+    ]) {
+      const b = button(label, () => {
+        mine = key;
+        myFactories();
+      });
+      b.setAttribute("aria-pressed", String(mine === key));
+      modes.append(b);
+    }
+    const selected = rows.filter(
+      ({ doc, versions }) =>
+        mine === "all" ||
+        (mine === "published"
+          ? versions.some((v) => publication(v, catalog))
+          : (mine === "saved") ===
+            versions.some((v) => v.revision === doc.revision)),
+    );
+    strip.append(modes);
+    root.append(strip);
+    if (!selected.length)
+      root.append(
+        el(
+          "p",
+          "mix-muted",
+          mine === "published"
+            ? "Reviewed versions appear here after adoption into the curated library."
+            : "No copies in this section yet.",
+        ),
+      );
+    else showPersonal(root, selected);
+  }
+  function restoreStudio() {
+    editing?.dispose();
+    editing = null;
+    mixId = null;
+    formInputs = null;
+    $("remix-editor").hidden = true;
+    $("mix-how").hidden = $("mix-duplicate").hidden = false;
+    $("mix-duplicate").textContent = "Duplicate factory";
+    $("variation-strip").hidden = false;
+    $("mix-related").replaceChildren();
+  }
+  function matches(sdk, m) {
+    const source = sdk.manifest(m.id);
+    if (
+      source.version !== m.version ||
+      source.contentFingerprint !== m.contentFingerprint ||
+      (source.producer?.contentFingerprint ?? null) !==
+        (m.producer?.contentFingerprint ?? null)
+    )
+      throw Error("Use the matching Studio registry to remix this version.");
+  }
+  async function openCopy(id) {
+    const stamp = ++token;
+    try {
+      const sdk = await local(),
+        row = vault.get(id);
+      if (!row)
+        throw Error(
+          "This local copy is missing. Import your .nexus backup in Collection.",
+        );
+      const doc = sdk.verify(row.doc),
+        m = get(doc.studio.origin.id);
+      if (!m) throw Error("Open the original registry first.");
+      matches(sdk, m);
+      if (stamp !== token) return;
+      releasePreview();
+      restoreStudio();
+      leave();
+      active = m.id;
+      mixId = doc.id;
+      for (const key of [
+        "visual-editor",
+        "recipe-editor",
+        "specialist",
+        "forge-batch",
+        "quick-actions",
+        "variation-strip",
+      ])
+        $(key).hidden = true;
+      $("mix-duplicate").textContent = "Duplicate copy";
+      $("remix-editor").hidden = false;
+      go("create");
+      editing = createEditor({
+        sdk,
+        initial: row,
+        m,
+        vault,
+        forge,
+        notify,
+        open,
+        saveFile,
+        download,
+        duplicate: fork,
+      });
+      document.title = doc.studio.title + " · Studio";
+      forge.discover(m.id);
+    } catch (e) {
+      if (stamp === token) notify(e.message);
+    }
+  }
+  async function fork(source, inputs = {}) {
+    const stamp = token;
+    try {
+      notify("Opening the editable factory…");
+      const sdk = await local();
+      if (stamp !== token) return;
+      const m = get(
+        typeof source === "string" ? source : source.studio.origin.id,
+      );
+      matches(sdk, m);
+      const copy = sdk.duplicate(source, inputs);
+      vault.put(fresh(copy));
+      await openCopy(copy.id);
+      notify("Private copy created · the original stays unchanged");
+    } catch (e) {
+      notify(e.message);
+    }
+  }
+  function duplicateActive() {
+    try {
+      if (editing) return fork(editing.doc());
+      return fork(active, formInputs ? formInputs() : currentInputs());
+    } catch (e) {
+      notify(e.message);
+    }
+  }
+  function how() {
+    const doc = editing?.doc(),
+      m = get(active),
+      p = searchIndex.entries.get(active);
+    const body = $("mix-inspect-body");
+    const link = (id) =>
+      button(get(id)?.displayName ?? id, () => {
+        $("mix-inspect").close();
+        open(id);
+      });
+    body.replaceChildren(
+      el("h2", "", doc?.studio.title ?? m.displayName),
+      el("p", "", p.description + " · v" + (doc?.version ?? m.version)),
+    );
+    if (doc) {
+      body.append(
+        el(
+          "p",
+          "",
+          "Original " + m.displayName + " v" + doc.studio.origin.version,
+        ),
+      );
+      if (doc.studio.parent) {
+        const parent = doc.studio.parent;
+        body.append(
+          el(
+            "p",
+            "",
+            "Copied from " +
+              (vault.get(parent.id)?.doc.studio.title ?? parent.id) +
+              " v" +
+              parent.version,
+          ),
+        );
+      }
+    }
+    const forms = doc?.design?.forms ?? p.forms;
+    if (forms.length) {
+      body.append(el("h3", "", "Construction order"));
+      const steps = el("ol");
+      for (const [i, form] of forms.entries()) {
+        const line = el("li");
+        const child =
+          doc?.steps?.[i].use ??
+          p.dependencies.find(
+            (id) => searchIndex.entries.get(id)?.forms[0] === form,
+          );
+        const label = {
+          seat: "Seat with four legs",
+          slatted: "Slatted back",
+          back: "Backrest",
+          legs: "Legs",
+          arms: "Armrests",
+        }[form.split(/[:@]/)[0]];
+        line.append(el("strong", "", label ? label + " · " + form : form));
+        if (get(child)) line.append(link(child));
+        else
+          line.append(
+            el(
+              "span",
+              "mix-muted",
+              doc?.studio.privateParts?.[form]
+                ? "Private component"
+                : "Shape operation",
+            ),
+          );
+        steps.append(line);
+      }
+      body.append(steps);
+    } else {
+      body.append(
+        el(
+          "p",
+          "",
+          "Runs the pinned " +
+            m.displayName +
+            " provider and checks the output. " +
+            (p.node ? "Requires local Node." : "Provider code stays locked."),
+        ),
+      );
+      if (p.controls.length)
+        body.append(el("p", "", "Inputs · " + p.controls.join(", ")));
+      if (p.dependencies.length) {
+        body.append(el("h3", "", "Dependencies"));
+        for (const id of p.dependencies) body.append(link(id));
+      }
+    }
+    const users = searchIndex.consumers(m.id);
+    if (users.length) {
+      body.append(el("h3", "", "Used by " + users.length + " factories"));
+      const links = el("div", "mix-users");
+      for (const id of users) links.append(link(id));
+      body.append(links);
+    }
+    body.append(btnDuplicate());
+    function btnDuplicate() {
+      return button(
+        doc ? "Duplicate copy" : "Duplicate factory",
+        () => {
+          $("mix-inspect").close();
+          duplicateActive();
+        },
+        "mint",
+      );
+    }
+    $("mix-inspect").showModal();
+  }
+  $("mix-how").onclick = how;
+  $("mix-duplicate").onclick = duplicateActive;
+  $("mix-backup").onclick = () =>
+    saveFile("NexusFactory-backup.json", vault.backup());
+  $("surprise").onclick = () => {
+    const candidates = results.filter(valid),
+      fresh = candidates.filter(
+        (m) => !forge.progress.discoveries.includes(m.id),
+      );
+    const pool = fresh.length ? fresh : candidates;
+    if (!pool.length) return notify("Try clearing the filters first.");
+    open(pool[Math.floor(Math.random() * pool.length)].id);
+  };
+  for (const b of document.querySelectorAll("[data-browse]"))
+    b.onclick = () => {
+      mode = b.dataset.browse;
+      limit = 24;
+      draw();
+    };
+
   function mark(b, id) {
     const saved = getFavorites().includes(id);
     b.classList.toggle("liked", saved);
@@ -142,7 +464,7 @@ export function createHub({
       main = button("", () => open(m.id, r), "choose");
     main.dataset.id = m.id;
     const art = el("span", "illustration"),
-      n = thumbs[m.id],
+      n = thumbs[m.id] ?? nativeThumbs[m.id],
       s = el("span", "sprite");
     const image = thumbnails.get(m.id);
     if (
@@ -157,20 +479,49 @@ export function createHub({
       art.append(img);
     } else if (Number.isInteger(n)) {
       s.style.backgroundImage =
-        'url("./src/thumbs/' + Math.floor(n / 64) + '.webp")';
+        'url("./src/thumbs/' +
+        (m.id in nativeThumbs ? "native" : Math.floor(n / 64)) +
+        '.webp")';
       s.style.backgroundPosition =
         ((n % 8) * 100) / 7 + "% " + (Math.floor((n % 64) / 8) * 100) / 7 + "%";
+      if (m.id in nativeThumbs) art.classList.add("native-art");
       art.append(s);
     } else {
       art.append(icon(symbols[category(m)] ?? "create"));
+      if (m.provider)
+        art.append(
+          el(
+            "small",
+            "recipe-tag",
+            m.runtime === "node"
+              ? "LOCAL NODE"
+              : m.provider.replaceAll("-", " ").toUpperCase() + " · JSON",
+          ),
+        );
     }
-    const info = el("span", "caption");
+    const info = el("span", "caption"),
+      p = searchIndex.entries.get(m.id);
+    main.title = p.description;
     info.append(
       el("strong", "", m.displayName),
       el(
         "span",
         "",
-        r ? "v" + r.version + " · " + (r.format ?? r.seed) : familyOf(m),
+        r
+          ? "v" + r.version + " · " + (r.format ?? r.seed)
+          : mode === "models"
+            ? familyOf(m)
+            : p.structure
+              ? p.forms.length + " steps · " + familyOf(m)
+              : familyOf(m) +
+                " · " +
+                (m.provider
+                  ? "Recipe"
+                  : p.output === "mesh-3d"
+                    ? "3D"
+                    : p.output === "sprite-2d"
+                      ? "Sprite"
+                      : "Image"),
       ),
     );
     main.append(art, info);
@@ -196,6 +547,15 @@ export function createHub({
       b.append(icon("heart"));
       mark(b, m.id);
       box.append(b);
+      if (valid(m) && mode === "all") {
+        const remix = button("Remix", () => fork(m.id), "quick-mix");
+        remix.setAttribute(
+          "aria-label",
+          "Duplicate " + m.displayName + " factory",
+        );
+        remix.prepend(icon("remix"));
+        box.append(remix);
+      }
       if (forge.progress.discoveries.includes(m.id))
         art.append(el("span", "explored", "✓"));
     }
@@ -269,6 +629,8 @@ export function createHub({
   }
   function reset() {
     filter = "All";
+    mode = "all";
+    $("edit-filter").value = $("type-filter").value = "";
     $("search").value = "";
     $("family-filter").value = "";
     $("release-stage").value = "all";
@@ -280,24 +642,57 @@ export function createHub({
     const q = $("search").value.trim().toLowerCase(),
       f = $("family-filter").value;
     const list = selectStage(ordered, $("release-stage").value);
+    const edit = $("edit-filter").value,
+      type = $("type-filter").value;
+    const quick = $("mix-recent");
+    quick.replaceChildren();
+    if (mode === "all" && !edit && !type && !f && filter === "All") {
+      const rows = vault
+        .list()
+        .filter(
+          (r) =>
+            !q ||
+            (r.doc.studio.title + " " + title(r.doc)).toLowerCase().includes(q),
+        );
+      if (rows.length) {
+        quick.append(
+          button(
+            (q ? "My remixes" : "Continue remixing") +
+              " · " +
+              rows[0].doc.studio.title,
+            () => openCopy(rows[0].doc.id),
+            "continue",
+          ),
+        );
+        if (q && rows.length > 1) showPersonal(quick, rows.slice(1, 4));
+      }
+    }
+    for (const b of document.querySelectorAll("[data-browse]"))
+      b.setAttribute("aria-pressed", String(mode === b.dataset.browse));
     const selected =
-      q || f || filter !== "All" || $("release-stage").value !== "all";
+      q ||
+      edit ||
+      type ||
+      f ||
+      filter !== "All" ||
+      $("release-stage").value !== "all";
     $("spotlight").hidden = !!selected;
     $("browse-title").textContent = q
       ? "Search results"
-      : f || "Explore factories";
-    results = list.filter(
-      (m) =>
-        (!f || familyOf(m) === f) &&
-        (filter === "All" || category(m) === filter) &&
-        (!q || q.split(/\s+/).every((k) => searchIndex.get(m.id).includes(k))),
+      : f || (mode === "models" ? "Explore models" : "Explore factories");
+    results = searchIndex.find(
+      q,
+      list.filter((m) => {
+        const p = searchIndex.entries.get(m.id);
+        return (
+          (!f || p.family === f) &&
+          (!edit || p.kind === edit) &&
+          (!type || type === p.output) &&
+          (filter === "All" || category(m) === filter)
+        );
+      }),
+      mode,
     );
-    if (q)
-      results.sort(
-        (a, b) =>
-          Number(b.displayName.toLowerCase() === q) -
-          Number(a.displayName.toLowerCase() === q),
-      );
     $("results").textContent =
       results.length.toLocaleString("en-US") + " found";
     for (const b of $("categories").children)
@@ -313,6 +708,7 @@ export function createHub({
     $("show-more").hidden = results.length <= limit;
   }
   function collection() {
+    myFactories();
     const root = $("saved");
     root.replaceChildren();
     section(
@@ -359,7 +755,22 @@ export function createHub({
     const badges = el("div", "badges");
     for (const [title, value, desc] of [
       ["Explorer", s.discovered, "+10 XP per discovery"],
-      ["Creator", s.unique, "+25 XP per unique validated variation"],
+      ["Maker", s.unique, "+25 XP per unique validated variation"],
+      [
+        "Remix Artist",
+        Number(p.awards.includes("remix:first")),
+        "+50 XP for your first validated remix",
+      ],
+      [
+        "Engineer",
+        p.awards.filter((k) => k.startsWith("validatedFactory:")).length,
+        "+150 XP per distinct validated factory change",
+      ],
+      [
+        "Master Builder",
+        p.awards.filter((k) => k.startsWith("curatedRemix:")).length,
+        "+500 XP for a curated improvement",
+      ],
       [
         "Challenger",
         p.awards.filter((x) => x.startsWith("challenge:")).length,
@@ -431,6 +842,8 @@ export function createHub({
       else b.removeAttribute("aria-current");
     }
     const url = new URL(location.href);
+    if (page === "create" && mixId) url.searchParams.set("remix", mixId);
+    else url.searchParams.delete("remix");
     if (page === "create") url.searchParams.set("kit", active);
     else url.searchParams.delete("kit");
     url.hash = page === "discover" ? "" : page;
@@ -493,6 +906,10 @@ export function createHub({
       seed = el("input");
     params.value = JSON.stringify(record?.params ?? source.example, null, 2);
     seed.value = record?.seed ?? "42";
+    formInputs = () => ({
+      seed: seed.value || "42",
+      params: JSON.parse(params.value),
+    });
     const l = el("label", "", "Seed"),
       p = el("label", "", "Parameters");
     p.append(params);
@@ -667,9 +1084,12 @@ export function createHub({
         "Load the original Kits revision in developer settings for this recipe.",
       );
     releasePreview();
+    restoreStudio();
     const t = ++token;
     active = id;
     touchRecent(id);
+    $("mix-duplicate").disabled = !valid(m);
+    section($("mix-related"), "Similar creations", searchIndex.related(id));
     $("visual-editor").hidden = !!m.provider;
     $("recipe-editor").hidden = !m.provider;
     $("forge-batch").hidden = !!m.provider;
@@ -707,6 +1127,7 @@ export function createHub({
   async function populate(all, experiences) {
     token++;
     releasePreview();
+    restoreStudio();
     active = null;
     catalog = all;
     editors = experiences;
@@ -716,22 +1137,12 @@ export function createHub({
       ...priority.map(get).filter(Boolean),
       ...catalog.filter((m) => !lead.has(m.id)),
     ];
-    searchIndex = new Map(
-      catalog.map((m) => [
-        m.id,
-        [
-          m.id,
-          m.displayName,
-          category(m),
-          familyOf(m),
-          collectionOf(m),
-          ...(m.editor?.tags ?? []),
-          linked(m)?.title,
-        ]
-          .join(" ")
-          .toLowerCase(),
-      ]),
-    );
+    searchIndex = indexLibrary(catalog);
+    for (const row of vault.list())
+      for (const doc of row.versions) {
+        const m = publication(doc, catalog);
+        if (m) forge.reward({ publication: m.id + "@" + m.version });
+      }
     $("family-filter").replaceChildren(
       new Option("All families", ""),
       ...[...new Set(all.map(familyOf))].sort().map((v) => new Option(v, v)),
@@ -767,7 +1178,12 @@ export function createHub({
     $("loading").hidden = true;
     const url = new URL(location.href),
       id = url.searchParams.get("kit");
-    if (id && get(id)) await open(id);
+    if (
+      url.searchParams.has("remix") &&
+      vault.get(url.searchParams.get("remix"))
+    )
+      await openCopy(url.searchParams.get("remix"));
+    else if (id && get(id)) await open(id);
     else go(pages.includes(url.hash.slice(1)) ? url.hash.slice(1) : "discover");
   }
   $("import-recipe").onclick = () => $("recipe-file").click();
@@ -775,7 +1191,31 @@ export function createHub({
     try {
       const file = e.target.files[0];
       if (!file) return;
-      let data = JSON.parse(await file.text());
+      if (file.size > 12000000)
+        throw Error("Choose a file smaller than 12 MB.");
+      const raw = await file.text();
+      let data = JSON.parse(raw);
+      if (
+        data.schema === backupType ||
+        data.studio?.schema === "nexusfactory.remix/1" ||
+        data.schema === "nexusfactory.review/1"
+      ) {
+        const sdk = await local();
+        data = JSON.parse(raw, (key, v) => {
+          if (["constructor", "__proto__", "prototype"].includes(key))
+            throw Error("Invalid key");
+          return v;
+        });
+        const payload =
+          data.schema === "nexusfactory.review/1" ? data.document : data;
+        const id = vault.restore(payload, sdk);
+        mine = "all";
+        if (payload.schema === backupType) {
+          collection();
+          notify("Factory backup restored");
+        } else await openCopy(id);
+        return;
+      }
       if (data.schema === "nexusfactory.recipe/1") {
         const { invoke } = await import(
           new URL("src/api/index.js", registry.registryUrl).href
@@ -853,6 +1293,10 @@ export function createHub({
     limit = 24;
     draw();
   };
+  $("edit-filter").onchange = $("type-filter").onchange = () => {
+    limit = 24;
+    draw();
+  };
   $("release-stage").onchange = $("family-filter").onchange = () => {
     limit = 24;
     filter = "All";
@@ -866,6 +1310,13 @@ export function createHub({
       world = (world + dir + featured.length) % featured.length;
       feature();
     };
+  fetch(new URL("./thumbs/native.json", import.meta.url))
+    .then((r) => r.json())
+    .then((d) => {
+      nativeThumbs = d;
+      draw();
+    })
+    .catch(() => {});
   fetch(new URL("./thumbs/index.json", import.meta.url))
     .then((r) => r.json())
     .then((d) => {

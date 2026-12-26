@@ -1,4 +1,5 @@
 const shapes = {
+  remix: "M9 9h11v11H9zM5 15H3V3h12v2M12 14h5m-2.5-2.5v5",
   discover: "M12 2a10 10 0 1 0 .01 0M16.5 7.5l-3 6-6 3 3-6Z",
   create: "m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10",
   collection: "M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z",

@@ -11,11 +11,11 @@ export async function addLibrary(assets) {
   const meta = JSON.parse(await readFile(join(source, "package.json")));
   const registry = JSON.parse(await readFile(join(source, "registry.json")));
   if (
-    meta.version !== "0.3.0" ||
+    meta.version !== "0.4.0" ||
     !registry.recipes?.length ||
     !registry.capabilityGraph?.valid
   )
-    throw Error("Missing 0.3.0 producer registry");
+    throw Error("Missing 0.4.0 producer registry");
   const all = [...registry.kits, ...registry.recipes];
   if (new Set(all.map((x) => x.id)).size !== all.length)
     throw Error("Duplicate identity");
@@ -24,6 +24,7 @@ export async function addLibrary(assets) {
     assets.set("library/" + path, await readFile(join(source, path)));
   for (const path of [
     "src",
+    "remix",
     "ports",
     "tools/mesh-sdf-factory/src",
     "tools/amethyst-profile-factory/src",

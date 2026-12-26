@@ -1,5 +1,6 @@
 import {
   advance,
+  awardRemix,
   readProgress,
   persistProgress,
   recordValidated,
@@ -236,6 +237,16 @@ export function createForge({ catalog, restore, viewer }) {
     recordBatch,
     discover,
     refresh: updateProgress,
+    reward(record) {
+      const xp = summarizeProgress(progress).xp;
+      progress = awardRemix(progress, record);
+      const delta = summarizeProgress(progress).xp - xp;
+      if (delta) {
+        save();
+        updateProgress();
+      }
+      return delta;
+    },
     syncViewer,
     get progress() {
       return progress;

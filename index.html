@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./src/forge.css" />
     <link rel="stylesheet" href="./src/hub.css" />
+    <link rel="stylesheet" href="./src/remix.css" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%235ee7c2' d='M16 0 31 8v16L16 32 1 24V8z'/%3E%3C/svg%3E"
@@ -69,13 +70,21 @@
                 type="search"
                 aria-label="Search factories"
                 autocomplete="off"
-                placeholder="Search factories and recipes"
+                placeholder="Try a wooden chair, coral or solar system"
               /><kbd>Ctrl K</kbd></label
             >
             <button id="toolbox"><i data-icon="tools"></i>Tools</button>
           </div>
         </div>
         <p id="loading" role="status">Opening the library…</p>
+        <div id="mix-browse">
+          <div class="mix-tabs" role="group" aria-label="Browse by">
+            <button data-browse="models" aria-pressed="false">Models</button>
+            <button data-browse="all" aria-pressed="true">Factories</button>
+          </div>
+          <button id="surprise"><i data-icon="star"></i>Surprise me</button>
+        </div>
+        <div id="mix-recent"></div>
         <div id="spotlight" hidden>
           <article id="feature">
             <div>
@@ -111,6 +120,23 @@
               <option value="legacy">Legacy</option>
             </select></label
           >
+          <label
+            >Editing<select id="edit-filter">
+              <option value="">Any method</option>
+              <option value="components">Components</option>
+              <option value="parameters">Parameters</option>
+              <option value="recipe">Recipe</option>
+            </select></label
+          >
+          <label
+            >Output<select id="type-filter">
+              <option value="">Any output</option>
+              <option value="mesh-3d">3D mesh</option>
+              <option value="image-2d">Image</option>
+              <option value="sprite-2d">Sprite</option>
+              <option value="json">JSON</option>
+            </select></label
+          >
           <button id="clear-filters">Reset filters</button>
           <button id="forge-gallery">Render page previews</button
           ><span id="gallery-status" role="status"></span>
@@ -123,7 +149,9 @@
         <div class="strip create-tools">
           <button data-page="discover"><i data-icon="back"></i> Discover</button
           ><button id="specialist" hidden></button
-          ><button id="forge-batch">Batch</button
+          ><button id="mix-how">How it's made</button
+          ><button id="mix-duplicate">Duplicate factory</button>
+          <button id="forge-batch">Batch</button
           ><button id="more-tools"><i data-icon="tools"></i> Tools</button>
           <div id="quick-actions" hidden>
             <button id="forge-save-variant" disabled>Save</button
@@ -131,6 +159,80 @@
             ><button id="export" class="primary">
               Export <i data-icon="arrow"></i>
             </button>
+          </div>
+        </div>
+        <div id="remix-editor" hidden>
+          <div class="mix-actions">
+            <div class="mix-name">
+              <input id="mix-name" aria-label="Factory name" maxlength="80" />
+              <div id="mix-sub"></div>
+            </div>
+            <button id="mix-undo">↶ Undo</button
+            ><button id="mix-redo">↷ Redo</button>
+            <button id="mix-check">Validate</button
+            ><button id="mix-save" class="mint">Save version</button>
+            <button id="mix-export">Export</button>
+          </div>
+          <div class="mix-grid">
+            <div class="mix-work">
+              <div class="mix-view-head">
+                <div><span class="mix-live">●</span> Live preview</div>
+                <button id="mix-compare" aria-pressed="false">
+                  Compare original
+                </button>
+              </div>
+              <div id="mix-views">
+                <div id="mix-before" hidden>
+                  <span>Original</span>
+                  <div id="mix-original" class="mix-canvas"></div>
+                  <small id="mix-original-stats"></small>
+                </div>
+                <div id="mix-after">
+                  <span>My remix</span>
+                  <div id="mix-current" class="mix-canvas"></div>
+                  <small id="mix-stats"></small>
+                </div>
+              </div>
+              <div class="mix-caption">
+                <span id="mix-status" role="status"></span
+                ><button id="mix-home">Open original ↗</button>
+              </div>
+              <div id="mix-diff" hidden></div>
+            </div>
+            <aside class="mix-inspector">
+              <div class="mix-tabs">
+                <button data-mix-tab="customize">Customize</button
+                ><button data-mix-tab="parts">Remix</button
+                ><button data-mix-tab="advanced">Advanced</button>
+              </div>
+              <div id="mix-fields"></div>
+              <details id="mix-history">
+                <summary>Version history</summary>
+                <div id="mix-versions"></div>
+              </details>
+              <details id="mix-review">
+                <summary>Submit for review</summary>
+                <p>
+                  Describe your improvement. Download the evidence, then attach
+                  the JSON to a new GitHub issue. You decide when to post it
+                  publicly.
+                </p>
+                <textarea
+                  id="mix-note"
+                  aria-label="Improvement notes"
+                  placeholder="What did you improve?"
+                  maxlength="1200"
+                ></textarea>
+                <button id="mix-evidence">Prepare review file</button
+                ><a
+                  id="mix-submit"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  hidden
+                  >Open GitHub review ↗</a
+                >
+              </details>
+            </aside>
           </div>
         </div>
         <div id="visual-editor" class="forge-layout">
@@ -298,13 +400,18 @@
         </div>
         <div id="recipe-editor" hidden></div>
         <div id="variation-strip" class="strip"></div>
+        <div id="mix-related"></div>
       </section>
       <section id="collection" hidden>
         <div class="discover-head">
           <h1>Collection</h1>
-          <button id="import-recipe">Import recipe</button
-          ><input type="file" accept=".json,.nexus" id="recipe-file" hidden />
+          <div class="mix-row">
+            <button id="mix-backup">Back up factories</button
+            ><button id="import-recipe">Import</button
+            ><input type="file" accept=".json,.nexus" id="recipe-file" hidden />
+          </div>
         </div>
+        <div id="mix-collection"></div>
         <div id="saved"></div>
       </section>
       <section id="progress" hidden>
@@ -321,6 +428,20 @@
         <div id="milestones"></div>
       </section>
     </main>
+    <dialog id="mix-inspect" aria-label="How it's made">
+      <div class="dialog-head">
+        <h2>How it's made</h2>
+        <button data-close aria-label="Close">×</button>
+      </div>
+      <div id="mix-inspect-body"></div>
+    </dialog>
+    <dialog id="mix-download" aria-label="Export">
+      <div class="dialog-head">
+        <h2>Export</h2>
+        <button data-close aria-label="Close">×</button>
+      </div>
+      <div id="mix-files"></div>
+    </dialog>
     <dialog id="tools" aria-label="Specialist tools">
       <div class="dialog-head">
         <h2>Specialist tools</h2>

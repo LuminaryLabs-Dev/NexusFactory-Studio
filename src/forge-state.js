@@ -62,18 +62,30 @@ function hydrate(data) {
       ...variants.map((r) => r.kitId),
     ]),
     awards: unique(data.awards).filter((x) =>
-      /^(discovery|challenge|family|collection):./.test(x),
+      /^(discovery|challenge|family|collection|remix|validatedFactory|curatedRemix):./.test(
+        x,
+      ),
     ),
   };
 }
+// A 0.3 client rewrites v2 with only the awards it recognizes on rollback.
+const extraKey = "nexusfactory.forge.remix-awards.v1";
+const earned = (k) => /^(remix|validatedFactory|curatedRemix):./.test(k);
 export function readProgress(storage) {
+  let extra = [];
+  try {
+    extra = unique(JSON.parse(storage?.getItem(extraKey))).filter(earned);
+  } catch {}
   for (const key of [STORAGE_KEY, prior])
     try {
       const raw = storage?.getItem(key);
       if (raw) {
         const data = JSON.parse(raw);
         if ([1, 2].includes(data?.version) && Array.isArray(data.variants))
-          return hydrate(data);
+          return hydrate({
+            ...data,
+            awards: [...unique(data.awards), ...extra],
+          });
       }
     } catch {}
   return emptyProgress();
@@ -82,6 +94,8 @@ export function persistProgress(storage, progress) {
   try {
     if (!storage) return false;
     storage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    const extra = progress.awards.filter(earned);
+    if (extra.length) storage.setItem(extraKey, JSON.stringify(extra));
     return true;
   } catch {
     return false;
@@ -156,10 +170,23 @@ export const collectionOf = (m) =>
       : (m.producer?.family ?? m.family ?? "Other"));
 export const rewards = {
   discovery: 10,
+  remix: 50,
+  validatedFactory: 150,
+  curatedRemix: 500,
   challenge: 100,
   family: 250,
   collection: 500,
 };
+// Pay once per creative change, independent of the copy ID or version number.
+export function awardRemix(progress, { fingerprint, publication }) {
+  const awards = new Set(progress.awards);
+  if (/^sha256:[a-f0-9]{64}$/.test(fingerprint)) {
+    awards.add("remix:first");
+    awards.add("validatedFactory:" + fingerprint);
+  }
+  if (publication) awards.add("curatedRemix:" + publication);
+  return { ...progress, awards: [...awards] };
+}
 export function groups(catalog, progress, get = familyOf) {
   const seen = new Set(progress.discoveries),
     rows = new Map();

@@ -181,6 +181,8 @@ const hub = createHub({
   registry,
   forge,
   openVisual: selectKit,
+  currentInputs: () =>
+    currentManifest ? { seed: currentSeed(), params: collectParams() } : {},
   download: triggerDownload,
   thumbnails,
   getRecent: () => recent,
