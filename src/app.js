@@ -181,6 +181,14 @@ const hub = createHub({
   registry,
   forge,
   openVisual: selectKit,
+  chooseSubject(kitId, id, value) {
+    if (kitId !== currentManifest?.id) return;
+    const field = controls.get(id);
+    if (!field || field.disabled) return;
+    field.value = value;
+    field.dispatchEvent(new Event("change"));
+    hub.reflectParams(kitId, collectParams());
+  },
   currentInputs: () =>
     currentManifest ? { seed: currentSeed(), params: collectParams() } : {},
   download: triggerDownload,
@@ -625,6 +633,7 @@ async function generate() {
   const kitId = currentManifest.id;
   const seed = currentSeed();
   const params = collectParams();
+  hub.reflectParams(kitId, params);
   const started = now();
   setStatus("Generating…");
   try {
@@ -689,6 +698,7 @@ async function randomizeCurrent() {
   if (!validation.valid)
     throw new Error("Randomized artifact failed validation.");
   applyParams(result.params);
+  hub.reflectParams(kitId, result.params);
   if (controls.has("seed")) controls.get("seed").value = result.seed;
   if (!(await showArtifact(result.artifact, token))) return;
   if (gate.isCurrent(token) && currentManifest?.id === kitId)
@@ -720,7 +730,10 @@ async function rerollCurrent() {
   if (!gate.isCurrent(token) || currentManifest?.id !== kitId) return;
   if (!validation.valid)
     throw new Error("Rerolled artifact failed validation.");
-  if (result.params) applyParams(result.params);
+  if (result.params) {
+    applyParams(result.params);
+    hub.reflectParams(kitId, result.params);
+  }
   if (controls.has("seed")) controls.get("seed").value = result.seed;
   if (!(await showArtifact(result.artifact, token))) return;
   if (gate.isCurrent(token) && currentManifest?.id === kitId)

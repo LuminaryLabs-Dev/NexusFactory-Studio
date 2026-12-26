@@ -1,5 +1,6 @@
 import {
   advance,
+  familyOf,
   awardRemix,
   readProgress,
   persistProgress,
@@ -193,7 +194,7 @@ export function createForge({ catalog, restore, viewer }) {
     status = "";
     $("forge-title").textContent = m?.displayName ?? "Choose a generator";
     $("forge-subtitle").textContent = m
-      ? `${m.editor?.category ?? m.domainPath}  /  v${m.version ?? "—"}`
+      ? `${familyOf(m)} · Kit v${m.version ?? "—"}`
       : "PROCEDURAL WORKSHOP";
     $("forge-inspector-icon").textContent = iconFor[m?.editor?.category] ?? "◇";
     $("forge-metrics").replaceChildren();

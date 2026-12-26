@@ -143,6 +143,7 @@ export function createEditor({
   saveFile,
   download,
   duplicate,
+  onChange,
 }) {
   const session = workspace(initial, sdk.edit);
   const doc = () => session.value.doc;
@@ -311,6 +312,7 @@ export function createEditor({
     stop();
     const d = doc(),
       saved = vault.put(session.value);
+    onChange?.(d);
     $("mix-name").value = d.studio.title;
     $("mix-sub").textContent =
       "v" +
@@ -721,6 +723,7 @@ export function createEditor({
   return {
     id: initial.doc.id,
     doc,
+    choose: (id, value) => params({ [id]: value }, true),
     dispose() {
       closed = true;
       stop();

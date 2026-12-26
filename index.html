@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="./src/forge.css" />
     <link rel="stylesheet" href="./src/hub.css" />
     <link rel="stylesheet" href="./src/remix.css" />
+    <link rel="stylesheet" href="./src/lineup.css" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%235ee7c2' d='M16 0 31 8v16L16 32 1 24V8z'/%3E%3C/svg%3E"
@@ -59,93 +60,121 @@
       </div>
     </header>
     <main class="wrap">
-      <section id="discover">
-        <div class="discover-head">
-          <h1>Discover</h1>
+      <section id="discover" class="library-layout">
+        <aside id="family-rail" class="rail" aria-label="Factory families">
+          <h2>Families <span id="family-total"></span></h2>
+          <button
+            id="family-toggle"
+            aria-controls="family-menu"
+            aria-expanded="false"
+          >
+            <i data-icon="collection"></i><span>All families</span>
+          </button>
+          <div id="family-menu">
+            <input
+              id="find-family"
+              type="search"
+              placeholder="Find a family"
+              aria-label="Find a family"
+              autocomplete="off"
+            />
+            <div id="family-groups"></div>
+          </div>
+        </aside>
+        <div class="library-main">
           <div class="searchline">
             <label
-              ><i data-icon="search"></i
-              ><input
+              ><i data-icon="search"></i>
+              <input
                 id="search"
                 type="search"
                 aria-label="Search factories"
                 autocomplete="off"
-                placeholder="Try a wooden chair, coral or solar system"
-              /><kbd>Ctrl K</kbd></label
+                placeholder="Search models and factories"
+              />
+              <kbd>Ctrl K</kbd></label
             >
+            <button
+              id="filters"
+              aria-controls="filters-panel"
+              aria-expanded="false"
+            >
+              <i data-icon="sliders"></i>Filters
+            </button>
             <button id="toolbox"><i data-icon="tools"></i>Tools</button>
           </div>
-        </div>
-        <p id="loading" role="status">Opening the library…</p>
-        <div id="mix-browse">
-          <div class="mix-tabs" role="group" aria-label="Browse by">
-            <button data-browse="models" aria-pressed="false">Models</button>
-            <button data-browse="all" aria-pressed="true">Factories</button>
+          <div id="filters-panel" hidden>
+            <label>Collection<select id="category-filter"></select></label>
+            <label class="release-filter"
+              >Maturity<select id="release-stage">
+                <option value="all">All stages</option>
+                <option value="production">Production + legacy</option>
+                <option value="legacy">Legacy</option>
+              </select></label
+            >
+            <label
+              >Editing<select id="edit-filter">
+                <option value="">Any method</option>
+                <option value="components">Components</option>
+                <option value="parameters">Parameters</option>
+                <option value="recipe">Recipe</option>
+              </select></label
+            >
+            <label
+              >Output<select id="type-filter">
+                <option value="">Any output</option>
+                <option value="mesh-3d">3D mesh</option>
+                <option value="image-2d">Image</option>
+                <option value="sprite-2d">Sprite</option>
+                <option value="json">JSON</option>
+              </select></label
+            >
+            <button id="clear-filters">Reset filters</button>
+            <button id="forge-gallery">Render page previews</button
+            ><span id="gallery-status" role="status"></span>
           </div>
-          <button id="surprise"><i data-icon="star"></i>Surprise me</button>
-        </div>
-        <div id="mix-recent"></div>
-        <div id="spotlight" hidden>
-          <article id="feature">
-            <div>
-              <p class="flag"><i data-icon="star"></i> Featured world</p>
-              <h2 id="featured-title"></h2>
-              <p id="featured-description"></p>
-              <button id="launch" class="mint">
-                Open in Create <i data-icon="arrow"></i>
-              </button>
+          <p id="loading" role="status">Opening the library…</p>
+          <div id="mix-browse">
+            <div class="library-title">
+              <h1 id="browse-title">All factories</h1>
+              <span id="results" role="status"></span>
             </div>
-            <div class="trail">
-              <button id="prev-world" aria-label="Previous world">
-                <i data-icon="back"></i></button
-              ><span id="world-no"></span
-              ><button id="next-world" aria-label="Next world">
-                <i data-icon="arrow"></i>
-              </button>
+            <div class="mix-tabs" role="group" aria-label="Browse by">
+              <button data-browse="all" aria-pressed="true">Factories</button>
+              <button data-browse="models" aria-pressed="false">Models</button>
             </div>
-          </article>
-          <div id="resume"></div>
+            <button id="surprise"><i data-icon="star"></i>Surprise me</button>
+          </div>
+          <div id="family-progress" hidden></div>
+          <div class="recent-line">
+            <div id="mix-recent"></div>
+            <div id="resume"></div>
+          </div>
+          <div id="catalog" class="tiles"></div>
+          <button id="show-more" hidden>Show more</button>
+          <div id="spotlight" hidden>
+            <article id="feature">
+              <div>
+                <p class="flag"><i data-icon="star"></i> Featured world</p>
+                <h2 id="featured-title"></h2>
+                <p id="featured-description"></p>
+                <button id="launch" class="mint">
+                  Open in Create <i data-icon="arrow"></i>
+                </button>
+              </div>
+              <div class="trail">
+                <button id="prev-world" aria-label="Previous world">
+                  <i data-icon="back"></i></button
+                ><span id="world-no"></span
+                ><button id="next-world" aria-label="Next world">
+                  <i data-icon="arrow"></i>
+                </button>
+              </div>
+            </article>
+          </div>
         </div>
-        <div class="strip">
-          <h2 id="browse-title">Explore factories</h2>
-          <span id="results" role="status"></span
-          ><button id="filters"><i data-icon="sliders"></i>Filters</button>
-        </div>
-        <div id="filters-panel" hidden>
-          <label>Family<select id="family-filter"></select></label>
-          <label class="release-filter"
-            >Maturity<select id="release-stage">
-              <option value="all">All stages</option>
-              <option value="production">Production + legacy</option>
-              <option value="legacy">Legacy</option>
-            </select></label
-          >
-          <label
-            >Editing<select id="edit-filter">
-              <option value="">Any method</option>
-              <option value="components">Components</option>
-              <option value="parameters">Parameters</option>
-              <option value="recipe">Recipe</option>
-            </select></label
-          >
-          <label
-            >Output<select id="type-filter">
-              <option value="">Any output</option>
-              <option value="mesh-3d">3D mesh</option>
-              <option value="image-2d">Image</option>
-              <option value="sprite-2d">Sprite</option>
-              <option value="json">JSON</option>
-            </select></label
-          >
-          <button id="clear-filters">Reset filters</button>
-          <button id="forge-gallery">Render page previews</button
-          ><span id="gallery-status" role="status"></span>
-        </div>
-        <div id="categories" aria-label="Browse collections"></div>
-        <div id="catalog" class="tiles"></div>
-        <button id="show-more" hidden>Show more</button>
       </section>
-      <section id="create" hidden>
+      <section id="create" class="library-layout" hidden>
         <div class="strip create-tools">
           <button data-page="discover"><i data-icon="back"></i> Discover</button
           ><button id="specialist" hidden></button
@@ -161,6 +190,26 @@
             </button>
           </div>
         </div>
+        <aside id="lineup" class="rail" aria-label="Family lineup">
+          <div class="lineup-head">
+            <button id="family-link" title="Browse this family"></button>
+            <button
+              id="lineup-toggle"
+              aria-expanded="false"
+              aria-controls="siblings lineup-parts lineup-choices"
+            >
+              Lineup
+            </button>
+          </div>
+          <div id="lineup-tree">
+            <div id="lineup-parent"></div>
+            <div id="lineup-active"></div>
+            <div id="lineup-parts"></div>
+            <div id="lineup-choices"></div>
+            <div id="lineup-versions"></div>
+            <div id="siblings"></div>
+          </div>
+        </aside>
         <div id="remix-editor" hidden>
           <div class="mix-actions">
             <div class="mix-name">
@@ -400,7 +449,10 @@
         </div>
         <div id="recipe-editor" hidden></div>
         <div id="variation-strip" class="strip"></div>
-        <div id="mix-related"></div>
+        <details id="similar">
+          <summary>Similar creations</summary>
+          <div id="mix-related"></div>
+        </details>
       </section>
       <section id="collection" hidden>
         <div class="discover-head">
@@ -447,6 +499,7 @@
         <h2>Specialist tools</h2>
         <button data-close aria-label="Close">×</button>
       </div>
+      <div id="compact-tools"></div>
       <div id="links">
         <a href="./src/xr/lab.html">XR Lab</a>
         <a href="./src/kestrel.html">Kestrel</a>

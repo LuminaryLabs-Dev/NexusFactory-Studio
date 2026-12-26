@@ -364,32 +364,6 @@ button.primary:hover:not(:disabled),
   min-width: 0;
   max-width: 235px;
 }
-#categories {
-  display: flex;
-  overflow: auto;
-  gap: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: #28324a transparent;
-  padding: 3px 1px 10px;
-  margin-bottom: 13px;
-}
-#categories button {
-  white-space: nowrap;
-  border-radius: 24px;
-  font-size: 13px;
-  padding: 9px 16px;
-  color: #c2cce0;
-  background: #121a29;
-}
-#categories button[aria-pressed="true"] {
-  background: #20433f;
-  border-color: #3e9e90;
-  color: #8bffe3;
-  box-shadow: none;
-}
-#categories button:hover {
-  border-color: #647498;
-}
 .tiles {
   display: grid;
   gap: 18px;
@@ -907,10 +881,6 @@ dialog::backdrop {
   }
   #world-no {
     display: none;
-  }
-  #categories button {
-    font-size: 12px;
-    padding: 8px 12px;
   }
   .strip {
     margin: 21px 0 11px;

@@ -1,0 +1,934 @@
+/* Discover and Create keep the selected family beside the working area. */
+:root {
+  --dim: #b1bfd4;
+  --rail-width: clamp(226px, 19vw, 266px);
+  --edge: clamp(16px, 1.7vw, 26px);
+}
+.wrap {
+  width: min(1550px, 94%);
+}
+main.wrap {
+  padding-top: 22px;
+}
+.library-layout {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  column-gap: var(--edge);
+  align-items: start;
+}
+.library-layout > * {
+  min-width: 0;
+}
+.rail {
+  position: sticky;
+  top: 14px;
+  background: #101827;
+  border: 1px solid #273349;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+
+  --active: #16343c;
+  --border: #285759;
+}
+.rail h2,
+.lineup-head,
+.library-title,
+#family-progress,
+.recent-line,
+#resume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rail h2 {
+  font-size: 21px;
+  margin: 4px 6px 15px;
+}
+#family-total,
+.rail small {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+#family-total {
+  font-size: 14px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  letter-spacing: 0;
+  background: #202c42;
+}
+.rail input {
+  width: 100%;
+  font-size: 14px;
+  padding: 10px 12px;
+  background: #0b1220;
+  border-color: #303f56;
+}
+.rail input::placeholder,
+#search::placeholder {
+  color: #a7b4ca;
+}
+.rail :is(input, button, summary):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+#family-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+#family-groups,
+#lineup-tree,
+.choices {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #354761 transparent;
+  min-height: 0;
+}
+#family-groups,
+#lineup-tree {
+  margin-right: -7px;
+  padding-right: 6px;
+}
+.rail button,
+.rail summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.36;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #d7e2f1;
+  width: 100%;
+  background: none;
+  border: 1px solid transparent;
+  padding: 8px;
+  font-size: 14px;
+  box-shadow: none;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.rail button:hover:not(:disabled),
+.rail summary:hover {
+  background: #1b283e;
+  color: white;
+}
+.rail svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.rail .family-option small,
+#family-link small {
+  white-space: nowrap;
+  flex: none;
+}
+.rail .family-option {
+  justify-content: space-between;
+  padding-block: 9px;
+}
+.rail .family-option[aria-pressed="true"],
+.rail .lineup-item[aria-current="true"],
+.rail .lineup-item[aria-current="true"]:hover {
+  color: #9afee1;
+  background: var(--active);
+  border-color: var(--border);
+  font-weight: 650;
+  box-shadow: none;
+}
+.rail .family-option[aria-pressed="true"] small,
+.rail .seen {
+  color: var(--mint);
+}
+.family-group {
+  padding-top: 7px;
+  margin-top: 6px;
+  border-top: 1px solid #243148;
+}
+.rail summary {
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 9px;
+  padding: 10px 6px;
+}
+.rail summary svg {
+  color: #94b7eb;
+}
+.rail summary::-webkit-details-marker {
+  display: none;
+}
+.rail summary:after,
+.rail [aria-expanded]::after {
+  content: "";
+  margin-left: auto;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid var(--dim);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+.rail details[open] > summary:after,
+.rail [aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+.rail #family-toggle,
+.rail #lineup-toggle {
+  display: none;
+}
+.empty-family {
+  line-height: 1.5;
+  padding: 12px;
+  color: var(--dim);
+}
+
+/* The first screen is a usable catalog, including when returning from a creation. */
+#discover .searchline {
+  gap: 10px;
+  margin-bottom: 20px;
+}
+#discover .searchline label {
+  flex: 1;
+  min-width: 0;
+}
+#search {
+  width: 100%;
+  font-size: 16px;
+}
+#filters,
+#toolbox {
+  min-height: 44px;
+  padding: 9px 14px;
+  font-size: 14px;
+  margin: 0;
+}
+#filters.in-use,
+#filters[aria-expanded="true"] {
+  color: var(--mint);
+  border-color: #387267;
+}
+#mix-browse {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 17px;
+}
+.library-title {
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+#browse-title {
+  font-size: clamp(26px, 2vw, 33px);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+#results {
+  font-size: 14px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#surprise,
+#mix-browse .mix-tabs button {
+  font-size: 14px;
+  min-height: 34px;
+}
+#surprise {
+  padding: 11px 14px;
+}
+#mix-browse .mix-tabs button {
+  box-shadow: none;
+}
+#family-progress {
+  font-size: 14px;
+  color: var(--dim);
+  margin: -4px 0 16px;
+}
+#family-progress svg {
+  color: var(--mint);
+  width: 18px;
+}
+#family-progress progress {
+  width: min(124px, 18%);
+}
+#family-progress button {
+  color: var(--mint);
+  margin-left: auto;
+  padding: 4px 0;
+  background: none;
+  border: none;
+}
+#discover .continue,
+#mix-recent .continue,
+.recent-list summary {
+  background: #151e30;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 13px;
+  gap: 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#discover .continue svg {
+  flex-shrink: 0;
+}
+#resume,
+#mix-recent:not(:empty) {
+  min-width: 0;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+#resume:empty,
+#mix-recent:empty {
+  display: none;
+}
+.recent-line {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.recent-list summary {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.recent-list button {
+  margin: 6px 5px 0 0;
+}
+#catalog {
+  grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
+  gap: 16px;
+}
+#spotlight {
+  margin-top: 24px;
+}
+.tile .choose {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+}
+.tile .caption {
+  padding: 12px 13px;
+  gap: 5px;
+  min-height: 70px;
+  align-content: start;
+}
+.tile .caption :is(strong, span) {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.34;
+}
+.tile .caption strong {
+  font-size: 16px;
+}
+.tile .caption span {
+  font-size: 14px;
+}
+.tile {
+  container-type: inline-size;
+}
+.tile .quick-mix {
+  bottom: auto;
+  top: calc(100cqi / 1.24 - 42px);
+  font-size: 13px;
+  line-height: 18px;
+  padding: 6px 9px;
+  background: #0c1529de;
+}
+.tile .heart,
+.tile .explored {
+  background: #0d1429a8;
+}
+.tile .recipe-tag {
+  top: auto;
+  bottom: 10px;
+  right: 9px;
+  left: auto;
+  font-size: 11px;
+  max-width: calc(100% - 106px);
+  text-align: right;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+  color: #0d1929;
+}
+.tile .illustration > svg {
+  width: 28%;
+  color: #0d1d33;
+  opacity: 1;
+}
+
+/* The active factory, its own parts and the rest of its family. */
+#create {
+  column-gap: 16px;
+}
+#create .create-tools,
+#variation-strip,
+#similar {
+  grid-column: 1/-1;
+}
+#create .create-tools {
+  margin: 0 0 15px;
+  gap: 8px;
+}
+#create .create-tools > button {
+  min-height: 40px;
+}
+#lineup {
+  grid-column: 1;
+  grid-row: 2;
+  max-height: clamp(630px, calc(100dvh - 212px), 980px);
+}
+#visual-editor,
+#recipe-editor,
+#remix-editor {
+  grid-column: 2;
+  grid-row: 2;
+}
+#family-link {
+  gap: 8px;
+  color: var(--mint);
+  font-size: 16px;
+  font-weight: 650;
+  padding: 7px 5px;
+}
+#family-link small,
+.lineup-item .seen {
+  margin-left: auto;
+}
+.lineup-head {
+  padding: 0 0 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.rail .lineup-item {
+  padding: 5px 7px;
+  margin-bottom: 2px;
+}
+.rail .illustration {
+  width: 39px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+.rail .illustration > svg {
+  width: 55%;
+}
+.rail .lineup-item.nested {
+  padding-left: 19px;
+  color: var(--dim);
+}
+.rail .lineup-item.nested small {
+  display: block;
+  font-size: 12px;
+}
+.rail h3,
+.rail #lineup-versions summary {
+  margin: 0;
+  padding: 12px 6px 6px;
+  line-height: 1.4;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+#lineup-versions summary {
+  padding: 10px 6px;
+}
+#lineup-parent button {
+  font-size: 14px;
+  color: #a8d7ff;
+  margin-bottom: 5px;
+}
+#siblings:not(:empty),
+#lineup-versions:not(:empty) {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.rail .step-link small {
+  color: #a4b9df;
+}
+.part-list .lineup-item .illustration {
+  width: 30px;
+}
+.part-list.choices {
+  max-height: 260px;
+}
+#lineup .choices [aria-current="true"] {
+  background: var(--active);
+  border-color: #387567;
+  color: #a7ffe6;
+}
+#family-groups .family-option[aria-pressed="true"]:hover {
+  color: #a7ffe6;
+  background: #1b4148;
+}
+#family-rail {
+  max-height: max(310px, calc(100dvh - 115px));
+}
+.lineup-section input {
+  margin-bottom: 6px;
+}
+.missing-part {
+  color: #ffc19d;
+  overflow-wrap: anywhere;
+}
+#similar > summary {
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--dim);
+  padding: 15px 0;
+}
+#mix-related > .strip {
+  display: none;
+}
+#mix-inspect-body .focused-step {
+  background: #193747;
+  border-radius: 8px;
+  padding: 9px;
+}
+#remix-editor .mix-actions {
+  margin-top: 0;
+}
+#visual-editor .stage-title {
+  margin-top: 0;
+}
+#visual-editor .stage-label,
+#visual-editor .metric span {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #adcee7;
+}
+#visual-editor .field label,
+#visual-editor .field select,
+#visual-editor .forge-muted,
+#visual-editor .inspector button:not(#favorite),
+#visual-editor .advanced summary,
+#visual-editor .release-info,
+#visual-editor .metric strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+#visual-editor .metric strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#visual-editor .metric {
+  padding-inline: 6px;
+}
+#visual-editor .view-tools button,
+#visual-editor .artifact-bar,
+#visual-editor .challenge-panel p,
+#visual-editor .challenge-panel small {
+  font-size: 13px;
+}
+#visual-editor .field label > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+#visual-editor .field label > span:first-child {
+  display: block;
+}
+#visual-editor #forge-parameters {
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+#visual-editor .stage-title h1,
+#visual-editor .inspector-head h2 {
+  overflow-wrap: anywhere;
+}
+#visual-editor .inspector {
+  padding: 14px;
+}
+#visual-editor .forge-tabs button {
+  padding-inline: 4px;
+}
+#quick-actions :is(button, select),
+.mix-field > span,
+.mix-tabs button,
+#progress p,
+.variant-label strong,
+#mix-fields label {
+  font-size: 14px;
+}
+
+@media (max-width: 1150px) {
+  #catalog {
+    grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr));
+    gap: 13px;
+  }
+  #create .create-tools > button {
+    padding-inline: 8px;
+  }
+  #quick-actions button {
+    padding-inline: 14px;
+  }
+  #create {
+    display: block;
+  }
+  #lineup {
+    max-height: none;
+    position: static;
+    display: block;
+    margin-bottom: 14px;
+    padding: 9px 12px;
+  }
+  .lineup-head {
+    margin: 0;
+    padding: 0;
+    border: none;
+    justify-content: space-between;
+  }
+  #family-link {
+    width: auto;
+    max-width: 75%;
+    font-size: 15px;
+  }
+  .rail #lineup-toggle {
+    display: flex;
+    width: auto;
+    background: #1b283e;
+    padding: 7px 10px;
+  }
+  #lineup-tree {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  #lineup-active {
+    display: none;
+  }
+  #lineup:has(#lineup-toggle[aria-expanded="false"]) #siblings {
+    display: none;
+  }
+  #lineup:has(#lineup-toggle[aria-expanded="true"]) .part-list {
+    flex-wrap: wrap;
+    max-height: 34dvh;
+  }
+  #lineup:has(#lineup-toggle[aria-expanded="true"]) #siblings {
+    max-height: 36dvh;
+    overflow: auto;
+  }
+  #siblings .lineup-item {
+    display: inline-flex;
+    width: 32%;
+  }
+  .lineup-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lineup-section h3 {
+    padding: 5px 4px;
+    flex-shrink: 0;
+  }
+  .part-list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #455a75 transparent;
+  }
+  .lineup-section .part-list button {
+    flex: none;
+    width: auto;
+    background: #1b283e;
+    padding: 6px 10px;
+    min-height: 36px;
+    margin: 0;
+  }
+  .lineup-section input {
+    width: 160px;
+    margin: 0;
+  }
+  .part-list .lineup-item .illustration {
+    width: 26px;
+  }
+  #lineup-versions:not(:empty) {
+    margin-top: 5px;
+  }
+  #lineup-versions summary {
+    padding-block: 6px;
+  }
+  #lineup-versions button {
+    width: auto;
+  }
+}
+@media (max-width: 980px) {
+  #catalog {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .library-title {
+    flex-basis: 100%;
+  }
+  #mix-browse {
+    justify-content: space-between;
+  }
+  .wrap {
+    width: 95%;
+  }
+}
+@media (max-width: 825px) {
+  #discover {
+    display: block;
+  }
+  .wrap {
+    width: 92%;
+  }
+  main.wrap {
+    padding-top: 15px;
+  }
+  #family-rail {
+    display: block;
+    position: static;
+    max-height: none;
+    padding: 0;
+    border: none;
+    margin-bottom: 10px;
+    background: none;
+  }
+  #family-rail h2 {
+    display: none;
+  }
+  .rail #family-toggle {
+    display: flex;
+    border: 1px solid #315258;
+    background: var(--active);
+    color: #99f5e1;
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  #family-toggle[aria-expanded="false"] + #family-menu {
+    display: none;
+  }
+  #family-menu {
+    padding: 12px;
+    background: #101827;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    max-height: 53dvh;
+    margin-top: 6px;
+  }
+  #family-groups .family-option {
+    font-size: 15px;
+    min-height: 43px;
+  }
+  #discover .searchline {
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  #filters,
+  #toolbox {
+    padding: 9px 11px;
+  }
+  #mix-browse {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .library-title {
+    flex-basis: auto;
+    flex-grow: 1;
+  }
+  #lineup .lineup-section {
+    display: block;
+  }
+  #lineup .lineup-section h3 {
+    padding: 5px 3px 2px;
+  }
+  #lineup .lineup-section input {
+    width: 100%;
+    margin: 4px 0;
+  }
+  #siblings .lineup-item {
+    width: 49%;
+  }
+  #create .create-tools > button {
+    font-size: 13px;
+  }
+  .create-tools #more-tools svg {
+    display: block;
+  }
+  #visual-editor .view-tools button {
+    font-size: 12px;
+  }
+}
+#compact-tools:not(:empty) {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 700px) {
+  #create .create-tools :is(#mix-how, #forge-batch, #specialist) {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .library-title {
+    flex-basis: 100%;
+  }
+  #family-progress {
+    font-size: 13px;
+    gap: 7px;
+  }
+  #filters,
+  #toolbox {
+    font-size: 13px;
+    padding: 8px;
+    gap: 5px;
+  }
+  #filters svg,
+  #toolbox svg {
+    width: 16px;
+  }
+  #discover #search {
+    font-size: 15px;
+  }
+  #discover .searchline label {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  #discover .searchline kbd {
+    display: none;
+  }
+  #surprise,
+  #mix-browse .mix-tabs button {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  #surprise {
+    min-height: 42px;
+  }
+  .tile .caption {
+    padding: 10px;
+    min-height: 66px;
+  }
+  .tile .caption strong {
+    font-size: 15px;
+  }
+  .tile .caption span {
+    font-size: 13px;
+  }
+  .tile .quick-mix {
+    font-size: 12px;
+    padding: 5px 7px;
+    top: calc(100cqi / 1.24 - 37px);
+    left: 7px;
+  }
+  .tile .recipe-tag {
+    font-size: 10px;
+    right: 6px;
+    max-width: calc(100% - 92px);
+  }
+  .tile .heart,
+  .tile .explored {
+    top: 6px;
+  }
+  .tile .heart {
+    right: 6px;
+  }
+  .tile .explored {
+    left: 6px;
+  }
+  #create .create-tools {
+    margin: 0 0 10px;
+    gap: 6px;
+  }
+  #create .create-tools > button {
+    flex: 1 1 auto;
+    margin: 0;
+    min-height: 38px;
+  }
+  #create .create-tools #more-tools {
+    font-size: 13px;
+    gap: 6px;
+  }
+  #lineup {
+    padding: 6px 9px;
+    margin-bottom: 10px;
+  }
+  #lineup #family-link {
+    max-width: 65%;
+    font-size: 14px;
+  }
+  #variation-strip {
+    gap: 8px;
+  }
+  #variation-strip span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+    margin: 0;
+  }
+  #visual-editor .forge-tabs button {
+    font-size: 13px;
+  }
+  #visual-editor .stage-title h1 {
+    font-size: 19px;
+  }
+  #visual-editor .stage-label {
+    font-size: 10px;
+  }
+  #visual-editor .metric span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 430px) {
+  #filters svg,
+  #toolbox svg,
+  #create .create-tools #more-tools svg {
+    display: none;
+  }
+  #create .create-tools > button {
+    padding-inline: 8px;
+  }
+  #siblings .lineup-item {
+    width: 100%;
+  }
+}
+@media (max-width: 365px) {
+  #mix-browse {
+    gap: 6px;
+  }
+  #surprise,
+  #mix-browse .mix-tabs button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  #surprise svg,
+  #family-progress svg {
+    display: none;
+  }
+  #catalog {
+    gap: 9px;
+  }
+  .tile .recipe-tag {
+    display: none;
+  }
+  #visual-editor .stage-label {
+    display: none;
+  }
+  .wrap {
+    width: 94%;
+  }
+}

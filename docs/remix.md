@@ -2,6 +2,14 @@
 
 [Open Studio](https://luminarylabs-dev.github.io/NexusFactory-Studio/) or [start with a dining chair](https://luminarylabs-dev.github.io/NexusFactory-Studio/?kit=everyday-dining-chair). The editor, registry, SDK and plugin use [the same Kits revision](https://github.com/LuminaryLabs-Dev/NexusFactory-Kits/tree/a3cdd1da578febef1c1fb2e03017e98588f2981e/docs/remix.md).
 
+## Browse a family
+
+Choose a family on the left in Discover or tap **Browse families** on a phone. Filter the list by a family or kit name. Selecting a family clears earlier filters and shows every factory in that family. Use the main search to narrow it down. The progress bar tracks discoveries across the whole family. A family link such as [Furniture](https://luminarylabs-dev.github.io/NexusFactory-Studio/?family=Furniture) opens that lineup directly.
+
+Open a factory to see its parts beside the preview. On smaller screens swipe the parts row or expand **Lineup**. Select a registered part to open its own factory, then use **Back to** to return with your inputs. Numbered steps show how a shape was built. In a remix they jump to the editable step. **Your versions** groups saved variations and local copies. The family name returns to the full grid.
+
+Named options such as coral species, XR fixtures and Atlas designs change the selected factory's inputs. They share the parent factory's identity and discovery progress. On small screens **Tools** also holds **How it's made**, Batch and relevant specialist links.
+
 ## First remix
 
 1. **Discover** — Search for “wooden dining chair”. Models shows the 1,069 visual entries. Factories includes all 1,177 and a Remix button on the cards. Filter by family, maturity, editing method and output. Surprise me favors unseen results. Selecting the card opens the standard editor, the original tools and similar creations.
@@ -28,6 +36,7 @@ Run `npm ci --ignore-scripts`, `npm run validate` and `npm run serve`. With the 
 
 ```sh
 python3 tests/release-browser.py http://127.0.0.1:4173/
+python3 tests/lineup-browser.py http://127.0.0.1:4173/
 python3 tests/remix-browser.py http://127.0.0.1:4173/
 python3 tests/review-replay.py http://127.0.0.1:4173/
 npm run validate:live-registry -- --registry http://127.0.0.1:4173/library/registry.json

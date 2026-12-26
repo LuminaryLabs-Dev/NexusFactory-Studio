@@ -4,6 +4,13 @@ import { fresh, createVault, backupType } from "./remix-vault.js";
 import { createEditor } from "./remix-editor.js";
 import { icon } from "./icons.js";
 import {
+  familyIndex,
+  partsFor,
+  stepName,
+  subjectChoices,
+  recipeChoices,
+} from "./lineup.js";
+import {
   familyOf,
   collectionOf,
   groups,
@@ -95,6 +102,7 @@ export function createHub({
   forge,
   openVisual,
   currentInputs,
+  chooseSubject,
   download,
   thumbnails,
   getRecent,
@@ -118,7 +126,10 @@ export function createHub({
     nativeThumbs = {};
   let active = null,
     page = "discover",
-    filter = "All",
+    family = "",
+    library = familyIndex([]),
+    parents = [],
+    discoverY = 0,
     limit = 24,
     world = 0,
     results = [],
@@ -237,6 +248,8 @@ export function createHub({
     $("mix-duplicate").textContent = "Duplicate factory";
     $("variation-strip").hidden = false;
     $("mix-related").replaceChildren();
+    $("similar").hidden = true;
+    $("similar").open = false;
   }
   function matches(sdk, m) {
     const source = sdk.manifest(m.id);
@@ -248,7 +261,7 @@ export function createHub({
     )
       throw Error("Use the matching Studio registry to remix this version.");
   }
-  async function openCopy(id) {
+  async function openCopy(id, trail = []) {
     const stamp = ++token;
     try {
       const sdk = await local(),
@@ -267,6 +280,7 @@ export function createHub({
       leave();
       active = m.id;
       mixId = doc.id;
+      parents = trail;
       for (const key of [
         "visual-editor",
         "recipe-editor",
@@ -279,6 +293,7 @@ export function createHub({
       $("mix-duplicate").textContent = "Duplicate copy";
       $("remix-editor").hidden = false;
       go("create");
+      showLineup(m, doc);
       editing = createEditor({
         sdk,
         initial: row,
@@ -290,9 +305,25 @@ export function createHub({
         saveFile,
         download,
         duplicate: fork,
+        onChange: (value) => {
+          if (value.design) renderParts(m, value);
+          else
+            $("lineup-active").querySelector(
+              ".lineup-item",
+            ).lastElementChild.textContent = value.studio.title;
+          syncChoices?.(value.studio.defaults.params);
+        },
       });
       document.title = doc.studio.title + " · Studio";
       forge.discover(m.id);
+      const options =
+        subjectChoices(m) ?? (await recipeChoices(m, registry.registryUrl));
+      if (stamp === token && options)
+        showChoices(
+          options,
+          editing.choose,
+          editing.doc().studio.defaults.params,
+        );
     } catch (e) {
       if (stamp === token) notify(e.message);
     }
@@ -309,7 +340,7 @@ export function createHub({
       matches(sdk, m);
       const copy = sdk.duplicate(source, inputs);
       vault.put(fresh(copy));
-      await openCopy(copy.id);
+      await openCopy(copy.id, page === "create" ? parents : []);
       notify("Private copy created · the original stays unchanged");
     } catch (e) {
       notify(e.message);
@@ -323,7 +354,7 @@ export function createHub({
       notify(e.message);
     }
   }
-  function how() {
+  function how(step) {
     const doc = editing?.doc(),
       m = get(active),
       p = searchIndex.entries.get(active);
@@ -370,14 +401,8 @@ export function createHub({
           p.dependencies.find(
             (id) => searchIndex.entries.get(id)?.forms[0] === form,
           );
-        const label = {
-          seat: "Seat with four legs",
-          slatted: "Slatted back",
-          back: "Backrest",
-          legs: "Legs",
-          arms: "Armrests",
-        }[form.split(/[:@]/)[0]];
-        line.append(el("strong", "", label ? label + " · " + form : form));
+        line.append(el("strong", "", stepName(form) + " · " + form));
+        if (step === i) line.classList.add("focused-step");
         if (get(child)) line.append(link(child));
         else
           line.append(
@@ -429,8 +454,9 @@ export function createHub({
       );
     }
     $("mix-inspect").showModal();
+    body.querySelector(".focused-step")?.scrollIntoView({ block: "nearest" });
   }
-  $("mix-how").onclick = how;
+  $("mix-how").onclick = () => how();
   $("mix-duplicate").onclick = duplicateActive;
   $("mix-backup").onclick = () =>
     saveFile("NexusFactory-backup.json", vault.backup());
@@ -450,6 +476,250 @@ export function createHub({
       draw();
     };
 
+  function lineupArt(m) {
+    const art = illustration(m, true);
+    art.classList.add(
+      colors[library.families.get(familyOf(m)).indexOf(m) % colors.length],
+    );
+    return art;
+  }
+  function refreshThumbs() {
+    draw();
+    for (const row of $("lineup-tree").querySelectorAll(".lineup-item")) {
+      const m = get(row.dataset.kit);
+      if (m) row.firstElementChild.replaceWith(lineupArt(m));
+    }
+  }
+  function lineupButton(m, action, name = m.displayName) {
+    const row = button("", action, "lineup-item");
+    row.dataset.kit = m.id;
+    row.append(lineupArt(m), el("span", "", name));
+    return row;
+  }
+
+  function renderVersions(m) {
+    const panel = $("lineup-versions");
+    const saved = forge.progress.variants.filter(
+      (r) => r.kitId === m.id && r.saved,
+    );
+    const copies = vault
+      .list()
+      .filter((r) => r.doc.studio.origin.id === m.id && r.doc.id !== mixId);
+    const buttons = [];
+    if (mixId)
+      buttons.push(
+        button("Original · " + m.displayName, () => open(m.id, null, parents)),
+      );
+    for (const { doc } of copies)
+      buttons.push(button(doc.studio.title, () => openCopy(doc.id, parents)));
+    for (const [i, r] of saved.entries())
+      buttons.push(
+        button("Saved " + (i + 1) + " · " + r.seed, () =>
+          open(m.id, r, parents),
+        ),
+      );
+    panel.replaceChildren();
+    if (!buttons.length) return;
+    const versions = el("details");
+    versions.append(
+      el("summary", "", "Your versions · " + buttons.length),
+      ...buttons,
+    );
+    panel.append(versions);
+  }
+
+  let syncChoices;
+  function showChoices({ title, items, field }, select, params) {
+    const section = el("div", "lineup-section"),
+      list = el("div", "part-list choices");
+    section.append(el("h3", "", title + " · " + items.length));
+    if (items.length > 20) {
+      const input = el("input");
+      input.type = "search";
+      input.placeholder = "Search " + title.toLowerCase();
+      input.setAttribute("aria-label", input.placeholder);
+      input.oninput = () => {
+        let hits = 0;
+        for (const b of list.children) {
+          b.hidden = !b.textContent
+            .toLowerCase()
+            .includes(input.value.trim().toLowerCase());
+          if (!b.hidden) hits++;
+        }
+        list.scrollTop = list.scrollLeft = 0;
+        empty.hidden = !!hits;
+      };
+      const empty = el("p", "empty-family", "No matching items");
+      empty.hidden = true;
+      section.append(input, empty);
+    }
+    for (const item of items) {
+      const b = button(item.label, () => select(field, item.value));
+      b.dataset.choice = item.value;
+      list.append(b);
+    }
+    section.append(list);
+    $("lineup-choices").replaceChildren(section);
+    const buttons = new Map(
+      [...list.children].map((b) => [b.dataset.choice, b]),
+    );
+    let selected;
+    syncChoices = (inputs) => {
+      selected?.removeAttribute("aria-current");
+      selected = buttons.get(String(inputs?.[field]));
+      selected?.setAttribute("aria-current", "true");
+    };
+    syncChoices(params);
+  }
+
+  function renderParts(m, doc) {
+    const panel = $("lineup-parts");
+    panel.replaceChildren();
+    const steps = partsFor(m.id, searchIndex.entries, doc);
+    const activeName = $("lineup-active").querySelector(
+      ".lineup-item > span:last-child",
+    );
+    if (doc && activeName) activeName.textContent = doc.studio.title;
+    if (steps.length) {
+      const section = el("div", "lineup-section"),
+        list = el("div", "part-list");
+      const count = steps.filter((s) => s.kind === "factory").length;
+      section.append(
+        el(
+          "h3",
+          "",
+          (count === steps.length
+            ? "Sub-assets"
+            : count
+              ? "Parts & steps"
+              : "Build steps") +
+            " · " +
+            steps.length,
+        ),
+      );
+      for (const step of steps) {
+        const part = get(step.key);
+        if (part) {
+          const b = lineupButton(
+            part,
+            () => {
+              let record;
+              if (!mixId) {
+                try {
+                  const inputs = formInputs ? formInputs() : currentInputs();
+                  if (inputs.seed && inputs.params)
+                    record = {
+                      ...inputs,
+                      version: m.version,
+                      fingerprint: m.contentFingerprint,
+                    };
+                } catch {
+                  return notify("Fix the recipe inputs before opening a part.");
+                }
+              }
+              open(part.id, null, [
+                ...parents,
+                { id: m.id, copy: mixId, record },
+              ]);
+            },
+            part.displayName.replace(/^Kestrel · /, ""),
+          );
+          if (step.via) {
+            b.classList.add("nested");
+            b.title = "Part of " + get(step.via).displayName;
+            b.lastElementChild.append(
+              el("small", "", b.title.replace("Kestrel · ", "")),
+            );
+          }
+          list.append(b);
+        } else if (step.kind === "missing") {
+          list.append(el("span", "missing-part", step.key + " · unavailable"));
+        } else {
+          const b = button(
+            "",
+            () => {
+              if (!doc) return how(step.step);
+              document.querySelector('[data-mix-tab="parts"]').click();
+              const field =
+                $("mix-fields").querySelectorAll(".mix-step select")[step.step];
+              field?.focus();
+            },
+            "step-link",
+          );
+          b.append(
+            el("small", "", String(step.step + 1).padStart(2, "0")),
+            el(
+              "span",
+              "",
+              stepName(step.form) +
+                (step.kind === "private" ? " · Private" : ""),
+            ),
+          );
+          list.append(b);
+        }
+      }
+      section.append(list);
+      panel.append(section);
+    }
+    return new Set(steps.filter((s) => s.kind === "factory").map((s) => s.key));
+  }
+
+  function showLineup(m, doc) {
+    const name = familyOf(m),
+      kits = library.families.get(name);
+    $("family-link").replaceChildren(
+      icon("collection"),
+      el("span", "", name),
+      el("small", "", String(kits.length)),
+    );
+    $("family-link").onclick = () => chooseFamily(name);
+    $("lineup-toggle").setAttribute("aria-expanded", "false");
+    $("lineup-parent").replaceChildren();
+    const prev = parents.at(-1);
+    if (prev) {
+      const back = button(
+        "Back to " +
+          (prev.copy
+            ? vault.get(prev.copy)?.doc.studio.title
+            : get(prev.id).displayName),
+        () =>
+          prev.copy
+            ? openCopy(prev.copy, parents.slice(0, -1))
+            : open(prev.id, prev.record, parents.slice(0, -1)),
+      );
+      back.prepend(icon("back"));
+      $("lineup-parent").append(back);
+    }
+    const current = lineupButton(m, () => how(), doc?.studio.title);
+    current.setAttribute("aria-current", "true");
+    current.title = "How it's made";
+    $("lineup-active").replaceChildren(current);
+    syncChoices = null;
+    $("lineup-choices").replaceChildren();
+    const listed = renderParts(m, doc);
+    renderVersions(m);
+    const siblings = $("siblings");
+    siblings.replaceChildren();
+    const others = kits.filter((k) => k.id !== m.id && !listed.has(k.id));
+    $("lineup-toggle").hidden = !others.length && !listed.size;
+    if (others.length) {
+      siblings.append(el("h3", "", "More in this family · " + others.length));
+      const seen = new Set(forge.progress.discoveries);
+      for (const kit of others) {
+        const b = lineupButton(kit, () => open(kit.id));
+        if (seen.has(kit.id)) b.append(el("small", "seen", "✓"));
+        siblings.append(b);
+      }
+    }
+    $("lineup-tree").scrollTop = 0;
+  }
+
+  $("forge-save-variant").addEventListener("click", () => {
+    queueMicrotask(() => {
+      if (active && !mixId) renderVersions(get(active));
+    });
+  });
+
   function mark(b, id) {
     const saved = getFavorites().includes(id);
     b.classList.toggle("liked", saved);
@@ -459,10 +729,7 @@ export function createHub({
     );
     b.setAttribute("aria-pressed", String(saved));
   }
-  function card(m, i, r) {
-    const box = el("article", "tile " + colors[i % colors.length]),
-      main = button("", () => open(m.id, r), "choose");
-    main.dataset.id = m.id;
+  function illustration(m, compact = false) {
     const art = el("span", "illustration"),
       n = thumbs[m.id] ?? nativeThumbs[m.id],
       s = el("span", "sprite");
@@ -488,7 +755,7 @@ export function createHub({
       art.append(s);
     } else {
       art.append(icon(symbols[category(m)] ?? "create"));
-      if (m.provider)
+      if (m.provider && !compact)
         art.append(
           el(
             "small",
@@ -499,31 +766,36 @@ export function createHub({
           ),
         );
     }
+    return art;
+  }
+  function card(m, i, r) {
+    const box = el("article", "tile " + colors[i % colors.length]),
+      main = button("", () => open(m.id, r), "choose"),
+      art = illustration(m);
+    main.dataset.id = m.id;
     const info = el("span", "caption"),
       p = searchIndex.entries.get(m.id);
     main.title = p.description;
-    info.append(
-      el("strong", "", m.displayName),
-      el(
-        "span",
-        "",
-        r
-          ? "v" + r.version + " · " + (r.format ?? r.seed)
-          : mode === "models"
-            ? familyOf(m)
-            : p.structure
-              ? p.forms.length + " steps · " + familyOf(m)
-              : familyOf(m) +
-                " · " +
-                (m.provider
-                  ? "Recipe"
-                  : p.output === "mesh-3d"
-                    ? "3D"
-                    : p.output === "sprite-2d"
-                      ? "Sprite"
-                      : "Image"),
-      ),
-    );
+    function subtitle() {
+      if (r) return "v" + r.version + " · " + (r.format ?? r.seed);
+      if (page !== "discover" || !family || mode === "models")
+        return familyOf(m);
+      if (p.dependencies.length) {
+        const count = partsFor(m.id, searchIndex.entries).filter(
+          (s) => s.kind === "factory",
+        ).length;
+        if (count) return count + (count === 1 ? " sub-asset" : " sub-assets");
+      }
+      if (p.forms.length)
+        return p.forms.length + (p.forms.length === 1 ? " step" : " steps");
+      if (m.provider) return "Recipe";
+      return p.output === "mesh-3d"
+        ? "3D model"
+        : p.output === "sprite-2d"
+          ? "Sprite"
+          : "Image";
+    }
+    info.append(el("strong", "", m.displayName), el("span", "", subtitle()));
     main.append(art, info);
     box.append(main);
     if (r) {
@@ -611,7 +883,7 @@ export function createHub({
     const ids = getRecent().filter(get).slice(0, 6);
     if (ids.length) {
       const b = button(
-        "Continue creating",
+        "Resume",
         () => {
           const m = ids[0];
           open(
@@ -624,29 +896,172 @@ export function createHub({
       b.prepend(icon("clock"));
       b.append(el("strong", "", get(ids[0]).displayName), icon("arrow"));
       root.append(b);
-      if (ids.length > 1) section(root, "Recently used", ids);
+      if (ids.length > 1) {
+        const recent = el("details", "recent-list");
+        recent.append(el("summary", "", "Recent · " + ids.length));
+        for (const id of ids)
+          recent.append(button(get(id).displayName, () => open(id)));
+        root.append(recent);
+      }
     }
   }
-  function reset() {
-    filter = "All";
+  function mountFamilies() {
+    const root = $("family-groups");
+    root.replaceChildren();
+    $("family-total").textContent = library.families.size;
+    $("find-family").value = "";
+    function option(name, count) {
+      const b = button("", () => chooseFamily(name), "family-option");
+      b.dataset.family = name;
+      b.append(
+        el("span", "", name || "All families"),
+        el("small", "", count.toLocaleString("en-US")),
+      );
+      return b;
+    }
+    root.append(option("", catalog.length));
+    for (const group of library.groups) {
+      const shelf = el("details", "family-group"),
+        label = el("summary", "", group.title);
+      label.prepend(icon(group.symbol));
+      shelf.append(label);
+      shelf.open = true;
+      for (const name of group.names)
+        shelf.append(option(name, library.families.get(name).length));
+      root.append(shelf);
+    }
+    const empty = el("p", "empty-family", "No matching family");
+    empty.hidden = true;
+    root.append(empty);
+    $("find-family").oninput = () => {
+      const term = $("find-family").value.toLowerCase().trim();
+      let matches = 0;
+      for (const shelf of root.querySelectorAll("details")) {
+        const group = shelf.querySelector("summary").textContent.toLowerCase();
+        let visible = 0;
+        for (const b of shelf.querySelectorAll("button")) {
+          b.hidden = !(
+            group.includes(term) ||
+            b.dataset.family.toLowerCase().includes(term) ||
+            library.families
+              .get(b.dataset.family)
+              .some((m) => m.displayName.toLowerCase().includes(term))
+          );
+          if (!b.hidden) visible++;
+        }
+        shelf.hidden = !visible;
+        if (visible) shelf.open = true;
+        matches += visible;
+      }
+      empty.hidden = !!matches;
+      root.scrollTop = 0;
+    };
+  }
+
+  function updateFamilies() {
+    for (const b of $("family-groups").querySelectorAll("[data-family]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.family === family));
+      if (family && b.dataset.family === family) b.parentElement.open = true;
+    }
+    $("family-toggle").querySelector("span").textContent = family
+      ? "Change family"
+      : "Browse families";
+    revealFamily();
+    const panel = $("family-progress");
+    panel.hidden = !family;
+    if (!family) return;
+    const items = library.families.get(family),
+      found = new Set(forge.progress.discoveries);
+    const count = items.filter((m) => found.has(m.id)).length;
+    const bar = el("progress");
+    bar.setAttribute("aria-label", family + " explored");
+    bar.max = items.length;
+    bar.value = count;
+    panel.replaceChildren(
+      icon("progress"),
+      el("span", "", count + " of " + items.length + " explored"),
+      bar,
+      button("All families", () => chooseFamily("")),
+    );
+  }
+
+  function chooseFamily(name) {
+    family = name;
+    if ($("find-family").value) {
+      $("find-family").value = "";
+      $("find-family").oninput();
+    }
+    $("family-toggle").setAttribute("aria-expanded", "false");
     mode = "all";
-    $("edit-filter").value = $("type-filter").value = "";
+    reset();
+    discoverY = 0;
+    go("discover");
+    if ($("family-toggle").offsetHeight)
+      $("family-toggle").focus({ preventScroll: true });
+  }
+  function revealFamily() {
+    const activeButton = $("family-groups").querySelector(
+      '[aria-pressed="true"]',
+    );
+    if (activeButton?.offsetHeight) {
+      const menu = $("family-groups");
+      const offset =
+        activeButton.getBoundingClientRect().top -
+        menu.getBoundingClientRect().top;
+      if (offset < 0 || offset + activeButton.offsetHeight > menu.clientHeight)
+        menu.scrollTop += offset - menu.clientHeight / 3;
+    }
+  }
+
+  for (const id of ["family-toggle", "lineup-toggle"]) {
+    const toggle = $(id);
+    toggle.onclick = () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      if (id === "family-toggle" && !expanded) {
+        revealFamily();
+        $("find-family").focus({ preventScroll: true });
+      }
+    };
+    toggle.closest("aside").onkeydown = (e) => {
+      if (
+        e.key === "Escape" &&
+        toggle.offsetHeight &&
+        toggle.getAttribute("aria-expanded") === "true"
+      ) {
+        toggle.click();
+        toggle.focus();
+      }
+    };
+  }
+
+  function reset() {
+    $("category-filter").value =
+      $("edit-filter").value =
+      $("type-filter").value =
+        "";
     $("search").value = "";
-    $("family-filter").value = "";
     $("release-stage").value = "all";
     limit = 24;
+  }
+  function clearFilters() {
+    reset();
+    mode = "all";
     draw();
   }
   function draw() {
     if (page !== "discover") return;
     const q = $("search").value.trim().toLowerCase(),
-      f = $("family-filter").value;
-    const list = selectStage(ordered, $("release-stage").value);
+      categoryFilter = $("category-filter").value;
+    const list = selectStage(
+      library.families.get(family) ?? ordered,
+      $("release-stage").value,
+    );
     const edit = $("edit-filter").value,
       type = $("type-filter").value;
     const quick = $("mix-recent");
     quick.replaceChildren();
-    if (mode === "all" && !edit && !type && !f && filter === "All") {
+    if (mode === "all" && !categoryFilter && !edit && !type && !family) {
       const rows = vault
         .list()
         .filter(
@@ -673,37 +1088,48 @@ export function createHub({
       q ||
       edit ||
       type ||
-      f ||
-      filter !== "All" ||
+      family ||
+      categoryFilter ||
+      mode !== "all" ||
       $("release-stage").value !== "all";
     $("spotlight").hidden = !!selected;
-    $("browse-title").textContent = q
-      ? "Search results"
-      : f || (mode === "models" ? "Explore models" : "Explore factories");
+    $("resume").hidden = !!selected;
+    $("browse-title").textContent =
+      family ||
+      (q
+        ? "Search results"
+        : mode === "models"
+          ? "All models"
+          : "All factories");
+    $("search").placeholder = family
+      ? "Search this family"
+      : "Search models and factories";
+    $("filters").classList.toggle(
+      "in-use",
+      !!(categoryFilter || edit || type || $("release-stage").value !== "all"),
+    );
     results = searchIndex.find(
       q,
       list.filter((m) => {
         const p = searchIndex.entries.get(m.id);
         return (
-          (!f || p.family === f) &&
+          (!categoryFilter || category(m) === categoryFilter) &&
           (!edit || p.kind === edit) &&
-          (!type || type === p.output) &&
-          (filter === "All" || category(m) === filter)
+          (!type || type === p.output)
         );
       }),
       mode,
     );
     $("results").textContent =
       results.length.toLocaleString("en-US") + " found";
-    for (const b of $("categories").children)
-      b.setAttribute("aria-pressed", String(b.dataset.name === filter));
+    if (family) limit = results.length;
     $("catalog").replaceChildren(
       ...results.slice(0, limit).map((m, i) => card(m, i)),
     );
     if (!results.length)
       $("catalog").append(
         el("p", "no-match", "No factories match these filters."),
-        button("Clear filters", reset),
+        button("Clear filters", clearFilters),
       );
     $("show-more").hidden = results.length <= limit;
   }
@@ -819,7 +1245,7 @@ export function createHub({
       root.append(rows);
     }
   }
-  function go(dest) {
+  function go(dest, restoreScroll = false) {
     if (!pages.includes(dest)) return;
     if (dest === "create" && !active) {
       const next =
@@ -829,6 +1255,7 @@ export function createHub({
       if (next) return open(next);
       return notify("The library is still loading.");
     }
+    if (page === "discover" && dest !== page) discoverY = window.scrollY;
     page = dest;
     document.body.dataset.page = page;
     document.title =
@@ -842,6 +1269,9 @@ export function createHub({
       else b.removeAttribute("aria-current");
     }
     const url = new URL(location.href);
+    if (family && (page === "discover" || page === "create"))
+      url.searchParams.set("family", family);
+    else url.searchParams.delete("family");
     if (page === "create" && mixId) url.searchParams.set("remix", mixId);
     else url.searchParams.delete("remix");
     if (page === "create") url.searchParams.set("kit", active);
@@ -849,6 +1279,7 @@ export function createHub({
     url.hash = page === "discover" ? "" : page;
     history.replaceState(null, "", url);
     if (dest === "discover") {
+      updateFamilies();
       feature();
       resume();
       draw();
@@ -856,7 +1287,7 @@ export function createHub({
     if (dest === "collection") collection();
     if (dest === "progress") progress();
     if (dest === "create") window.dispatchEvent(new Event("resize"));
-    window.scrollTo(0, 0);
+    window.scrollTo(0, page === "discover" && restoreScroll ? discoverY : 0);
   }
   function remember(m, a, format) {
     const entry = {
@@ -939,6 +1370,7 @@ export function createHub({
       if (!last) return;
       forge.toggle(m.id, last.deterministicHash);
       savedState();
+      renderVersions(m);
     });
     function savedState() {
       save.textContent = forge.progress.variants.find(
@@ -1020,6 +1452,13 @@ export function createHub({
       status.textContent = "Ready";
     }
     seed.oninput = params.oninput = () => {
+      if (syncChoices) {
+        try {
+          syncChoices(JSON.parse(params.value));
+        } catch {
+          syncChoices(null);
+        }
+      }
       cycle++;
       clear();
     };
@@ -1071,8 +1510,37 @@ export function createHub({
         2,
       );
     }
+    if (valid(m) && m.runtime !== "node") {
+      const options = await recipeChoices(m, registry.registryUrl);
+      if (options && t === token)
+        showChoices(
+          options,
+          (field, value) => {
+            try {
+              const current = JSON.parse(params.value);
+              if (
+                !current ||
+                Array.isArray(current) ||
+                typeof current !== "object"
+              )
+                throw Error();
+              params.value = JSON.stringify(
+                { ...current, [field]: value },
+                null,
+                2,
+              );
+              params.dispatchEvent(new Event("input"));
+              run.disabled = false;
+              run.click();
+            } catch {
+              notify("Fix the recipe inputs before switching items.");
+            }
+          },
+          record?.params ?? source.example,
+        );
+    }
   }
-  async function open(id, r) {
+  async function open(id, r, trail = []) {
     const m = get(id);
     if (!m) return notify("Factory absent from this registry.");
     if (
@@ -1087,9 +1555,12 @@ export function createHub({
     restoreStudio();
     const t = ++token;
     active = id;
+    parents = trail;
     touchRecent(id);
     $("mix-duplicate").disabled = !valid(m);
-    section($("mix-related"), "Similar creations", searchIndex.related(id));
+    const related = searchIndex.related(id);
+    $("similar").hidden = !related.length;
+    section($("mix-related"), "Similar creations", related);
     $("visual-editor").hidden = !!m.provider;
     $("recipe-editor").hidden = !m.provider;
     $("forge-batch").hidden = !!m.provider;
@@ -1103,7 +1574,7 @@ export function createHub({
     }
     const strip = $("variation-strip");
     strip.replaceChildren();
-    const family = ordered.filter((x) => familyOf(x) === familyOf(m)),
+    const family = library.families.get(familyOf(m)),
       pos = family.indexOf(m);
     if (family.length > 1)
       strip.append(
@@ -1114,12 +1585,22 @@ export function createHub({
         button("Next →", () => open(family[(pos + 1) % family.length].id)),
       );
     go("create");
+    showLineup(m);
     try {
       if (m.provider) {
         leave();
         await workflow(m, r, t);
         if (t === token) forge.discover(id);
-      } else await openVisual(id, r);
+      } else {
+        await openVisual(id, r);
+        const options = subjectChoices(m);
+        if (options && t === token && valid(m))
+          showChoices(
+            options,
+            (field, value) => chooseSubject(m.id, field, value),
+            currentInputs().params,
+          );
+      }
     } catch (e) {
       if (t === token) notify(e.message);
     }
@@ -1143,38 +1624,14 @@ export function createHub({
         const m = publication(doc, catalog);
         if (m) forge.reward({ publication: m.id + "@" + m.version });
       }
-    $("family-filter").replaceChildren(
-      new Option("All families", ""),
-      ...[...new Set(all.map(familyOf))].sort().map((v) => new Option(v, v)),
+    library = familyIndex(all);
+    $("category-filter").replaceChildren(
+      new Option("All collections", ""),
+      ...[...new Set(all.map(category))].sort().map((c) => new Option(c, c)),
     );
-    const cats = [
-      "All",
-      ...new Set([
-        "Everyday objects",
-        "Technology",
-        "Nature",
-        "Creatures",
-        "Worlds",
-        "Effects",
-        "Interactive",
-        "Sequences",
-        ...all.map(category),
-      ]),
-    ];
-    $("categories").replaceChildren(
-      ...cats
-        .filter((c) => c === "All" || all.some((x) => category(x) === c))
-        .map((c) => {
-          const b = button(c, () => {
-            filter = c;
-            limit = 24;
-            $("family-filter").value = "";
-            draw();
-          });
-          b.dataset.name = c;
-          return b;
-        }),
-    );
+    const requested = new URL(location.href).searchParams.get("family");
+    family = library.families.has(requested) ? requested : "";
+    mountFamilies();
     $("loading").hidden = true;
     const url = new URL(location.href),
       id = url.searchParams.get("kit");
@@ -1277,29 +1734,50 @@ export function createHub({
   for (const e of document.querySelectorAll("[data-icon]"))
     e.replaceWith(icon(e.dataset.icon));
   for (const e of document.querySelectorAll("[data-page]"))
-    e.onclick = () => go(e.dataset.page);
+    e.onclick = () => go(e.dataset.page, !!e.closest(".create-tools"));
   for (const b of document.querySelectorAll("[data-close]"))
     b.onclick = () => b.closest("dialog").close();
-  $("toolbox").onclick = $("more-tools").onclick = () => $("tools").showModal();
+  $("toolbox").onclick = $("more-tools").onclick = () => {
+    const actions = $("compact-tools");
+    actions.replaceChildren();
+    if (page === "create")
+      for (const id of ["mix-how", "forge-batch", "specialist"]) {
+        const target = $(id);
+        if (!target.hidden && !target.offsetWidth)
+          actions.append(
+            button(target.textContent, () => {
+              $("tools").close();
+              target.click();
+            }),
+          );
+      }
+    $("tools").showModal();
+  };
   $("show-more").onclick = () => {
     limit += 24;
     draw();
   };
   $("filters").onclick = () => {
     $("filters-panel").hidden = !$("filters-panel").hidden;
+    $("filters").setAttribute(
+      "aria-expanded",
+      String(!$("filters-panel").hidden),
+    );
   };
-  $("clear-filters").onclick = reset;
+  $("clear-filters").onclick = clearFilters;
   $("search").oninput = () => {
     limit = 24;
     draw();
   };
-  $("edit-filter").onchange = $("type-filter").onchange = () => {
+  $("category-filter").onchange =
+    $("edit-filter").onchange =
+    $("type-filter").onchange =
+      () => {
+        limit = 24;
+        draw();
+      };
+  $("release-stage").onchange = () => {
     limit = 24;
-    draw();
-  };
-  $("release-stage").onchange = $("family-filter").onchange = () => {
-    limit = 24;
-    filter = "All";
     draw();
   };
   for (const [key, dir] of [
@@ -1314,14 +1792,14 @@ export function createHub({
     .then((r) => r.json())
     .then((d) => {
       nativeThumbs = d;
-      draw();
+      refreshThumbs();
     })
     .catch(() => {});
   fetch(new URL("./thumbs/index.json", import.meta.url))
     .then((r) => r.json())
     .then((d) => {
       thumbs = d;
-      draw();
+      refreshThumbs();
     })
     .catch(() => {});
   return {
@@ -1330,6 +1808,9 @@ export function createHub({
     populate,
     notify,
     redraw: draw,
+    reflectParams: (kitId, params) => {
+      if (kitId === active && !mixId) syncChoices?.(params);
+    },
     visible: () => results.slice(0, limit),
     favorite,
     remember,
