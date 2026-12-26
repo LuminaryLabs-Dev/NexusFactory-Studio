@@ -316,11 +316,11 @@ for (const button of document.querySelectorAll("[data-mode]"))
   };
 try {
   $("#status").textContent = "Loading Kits…";
-  if (["localhost", "127.0.0.1"].includes(location.hostname))
+  if (document.querySelector('meta[name="local-renderer"]')&&["localhost", "127.0.0.1"].includes(location.hostname))
     local = (await fetch("/kits/registry.json")).ok;
   const base = local
     ? "/kits/"
-    : "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@main/";
+    : new URL("../library/",import.meta.url).href;
   const sdk = await import(base + "src/api/index.js");
   const entries = await sdk.invoke("discover", {
     query: "factory-environment-",

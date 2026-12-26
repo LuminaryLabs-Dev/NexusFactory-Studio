@@ -9,7 +9,7 @@ export const stages = Object.freeze([
   "deprecated",
   "archived",
 ]);
-export const stageOf = (m) => m.lifecycle?.stage ?? "legacy";
+export const stageOf = (m) => m.producer?.lifecycle?.stage ?? m.lifecycle?.stage ?? "legacy";
 export const production = (m) => ["curated", "legacy"].includes(stageOf(m));
 export const preview = (m) =>
   production(m) ||
@@ -38,9 +38,9 @@ export function pinnedRegistry(value) {
   );
 }
 export function verifyPortable(m, kit) {
-  if (!m.lifecycle) return;
+  if (!m.lifecycle && !m.producer) return;
   if (
-    !stages.includes(m.lifecycle.stage) ||
+    !stages.includes(stageOf(m)) ||
     kit?.manifest?.version !== m.version ||
     kit.manifest.contentFingerprint !== m.contentFingerprint ||
     stageOf(kit.manifest) !== stageOf(m)

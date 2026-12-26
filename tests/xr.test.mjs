@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {trial,ids,playerFrame} from '../src/xr/trials.js'
 
 test('XR Lab route, fixture coverage and hand ownership',()=>{
@@ -12,10 +12,8 @@ test('XR Lab route, fixture coverage and hand ownership',()=>{
   }
 })
 
-// Studio alone can run unit tests. The deployment build checks out all pinned peers.
-const locate=name=>['./'+name,'../'+name].find(p=>existsSync(p+'/package.json'))
-const engine=locate('NexusEngine'),kits=locate('kestrel-kits')||locate('NexusFactory-Kits')
-test('Selected fixture seeds reproduce and pass controller and gravity probes',{skip:!(engine&&kits)},async()=>{
+// Both peers are installed from package-lock.json, including on standalone builds.
+test('Selected fixture seeds reproduce and pass controller and gravity probes',async()=>{
   const {bundle}=await import('../scripts/xr-build.mjs')
   const result=await bundle({stdin:{contents:[
     "export {generateFixture} from 'kits/kestrel/fixtures.js'",

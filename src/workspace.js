@@ -490,7 +490,7 @@ async function start() {
     new URL(
       "src/api/index.js",
       root ??
-        "https://cdn.jsdelivr.net/gh/LuminaryLabs-Dev/NexusFactory-Kits@main/",
+        new URL("../library/",import.meta.url),
     ).href
   );
   entries = await api.invoke("discover");

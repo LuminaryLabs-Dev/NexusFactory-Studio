@@ -236,7 +236,14 @@ try {
     graphs.set(localRoot,modules);
     const entryPath = join(localRoot, relativeSourcePath(entryUrl));
     const imported = await import(`${pathToFileURL(entryPath).href}?run=${cacheToken}`);
-    const kit = imported[manifest.source?.exportName ?? "kit"] ?? imported.default;
+    let kit = imported[manifest.source?.exportName ?? "kit"] ?? imported.default;
+    if(manifest.producer){
+      const bridgeUrl=new URL('src/unified/bridge.js',sourceRootUrl);
+      const files=await downloadModuleGraph(bridgeUrl,localRoot,manifest.id);
+      const {connect}=await import(pathToFileURL(join(localRoot,relativeSourcePath(bridgeUrl))).href);
+      kit=connect(manifest,kit);
+      for(const file of files)if(!modules.includes(file))modules.push(file);
+    }
     verifyPortable(manifest,kit);
     if(!preview(manifest)){
       assert((await kit.services.describe()).id===manifest.id,"Inspection identity mismatch");

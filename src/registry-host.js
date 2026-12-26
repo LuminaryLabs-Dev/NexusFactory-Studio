@@ -55,6 +55,7 @@ export class RegistryHost {
     this.registryUrl = String(registryUrl);
     this.byId = new Map(this.snapshotValue.kits.map(m=>[m.id,m]));
     if(this.byId.size!==snapshot.kits.length)throw Error("Duplicate kit identity");
+    const ids=new Set(this.byId.keys());for(const recipe of snapshot.recipes??[]){if(!recipe.id||ids.has(recipe.id))throw Error("Duplicate recipe identity");ids.add(recipe.id)}
     this.moduleNonce = this.nonceFactory();
     this.moduleCache.clear();
     return this.snapshot();
@@ -106,7 +107,11 @@ export class RegistryHost {
     const url = this.resolveModuleUrl(manifest);
     const module = await this.importer(url);
     const exportName = manifest.source?.exportName ?? "kit";
-    const kit = module[exportName] ?? module.default;
+    let kit = module[exportName] ?? module.default;
+    if(manifest.producer){
+      const {connect}=await this.importer(new URL("src/unified/bridge.js",this.registryUrl).href);
+      kit=connect(manifest,kit);
+    }
     if (!kit?.services) throw new TypeError(`Kit module ${url} does not expose ${exportName}.services.`);
     if (kit.manifest?.id && kit.manifest.id !== manifest.id) throw new TypeError(`Kit manifest mismatch: registry=${manifest.id}, module=${kit.manifest.id}`);
     verifyPortable(manifest,kit);

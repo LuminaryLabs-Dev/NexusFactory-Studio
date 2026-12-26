@@ -1,3 +1,4 @@
+import { addLibrary } from "./library-build.mjs";
 // Produce identical engine modules for local development and the staged Pages site.
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -54,6 +55,11 @@ export async function studioAssets() {
   ]) {
     assets.set(three + "/" + file, await read("node_modules/three/" + file));
   }
+  const util = "addons/utils/BufferGeometryUtils.js";
+  assets.set(
+    three + "/" + util,
+    await read("node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"),
+  );
   for (const [name, prefix] of [
     ["index.html", "./"],
     ["src/workspace.html", "../"],
@@ -67,9 +73,85 @@ export async function studioAssets() {
         const map = JSON.parse(json);
         // Remap only the exact locked URL imported by Kits. Historical pins retain their identity.
         map.imports[url] = prefix + vendor + "/factory.js";
+        map.imports["three/" + util] = prefix + three + "/" + util;
         map.imports.three = prefix + three + "/build/three.module.min.js";
         return before + JSON.stringify(map, null, 2) + after;
       }),
+    );
+  }
+  await addLibrary(assets);
+  const pin = process.env.FACTORY_SOURCE
+    ? "local"
+    : deps["@luminarylabs/nexusfactory-kits"].split("/").at(-1);
+  if (!process.env.FACTORY_SOURCE && !/^[a-f0-9]{40}$/.test(pin))
+    throw Error("Expected exact Kits commit");
+  assets.set(
+    "src/kestrel.html",
+    (await read("src/kestrel.html")).replace(
+      "<head>",
+      '<head><meta name="kits-revision" content="' + pin + '">',
+    ),
+  );
+  const localMap = {
+    ["three/" + util]: "../" + three + "/" + util,
+    "kits/": "../library/src/",
+    "engine/core-domains/factory/services.js": "../" + vendor + "/factory.js",
+    [url]: "../" + vendor + "/factory.js",
+    three: "../" + three + "/build/three.module.min.js",
+  };
+  const gallery = await read("environments/index.html");
+  assets.set(
+    "environments/index.html",
+    gallery.replace(
+      '<script type="module" src="./gallery.js">',
+      '<script type="importmap">' +
+        JSON.stringify({ imports: localMap }) +
+        '</script><script type="module" src="./gallery.js">',
+    ),
+  );
+  for (const name of ["atlas", "production", "solar"]) {
+    const page = await read(
+      "src/" + name + (name === "atlas" ? ".source" : "") + ".html",
+    );
+    assets.set(
+      "src/" + name + ".html",
+      page.replace(
+        /<script type="importmap">[\s\S]*?<\/script>/,
+        '<script type="importmap">' +
+          JSON.stringify({ imports: localMap }) +
+          "</script>",
+      ),
+    );
+  }
+  assets.set(
+    "src/sequence.html",
+    (await read("src/sequence.source.html")).replace(
+      "<script>/*BUNDLE*/</script>",
+      '<script type="importmap">' +
+        JSON.stringify({ imports: localMap }) +
+        '</script><script type="module" src="./sequence.js"></script>',
+    ),
+  );
+  assets.set(
+    "src/sequence.js",
+    (await read("src/sequence.js"))
+      .replace("../../NexusEngine/src/", "engine/")
+      .replace("../../NexusFactory-Kits/src/", "kits/") +
+      '\nimport {encounter} from "kits/unified/definitions.js";\ninstall(JSON.stringify(encounter),"The crossing.nexus");\n',
+  );
+  // Some headless Linux hosts have no font for the system-ui generic.
+  for (const file of [
+    "src/sequence.html",
+    "src/atlas.html",
+    "src/solar.html",
+    "src/production.html",
+    "environments/index.html",
+    "src/workspace.css",
+  ]) {
+    const html = assets.get(file) ?? (await read(file));
+    assets.set(
+      file,
+      html.toString().replace(/system-ui(?=\s*[;}])/g, "system-ui, sans-serif"),
     );
   }
   return assets;
