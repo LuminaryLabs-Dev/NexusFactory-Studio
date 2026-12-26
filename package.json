@@ -1,6 +1,6 @@
 {
   "name": "@luminarylabs/nexusfactory-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "private": true,
   "description": "Registry-driven visual host for NexusFactory kits.",
@@ -17,6 +17,7 @@
   "license": "MIT",
   "devDependencies": {
     "esbuild": "0.28.2",
+    "nexusengine": "https://codeload.github.com/LuminaryLabs-Dev/NexusEngine/tar.gz/e092cc47bbd3c4856f3dbf2e020685f5f8dc4de1",
     "three": "0.180.0"
   }
 }

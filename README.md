@@ -2,6 +2,18 @@
 
 A thin, registry-driven visual host for `NexusFactory-Kits`.
 
+## Portable producers in 0.2.0
+
+Creator Hub lists portable and existing JavaScript generators in the same registry. The **Maturity** selector can show all records, a single stage or the production selection. Legacy generators retain their previous behavior and are labelled separately. Select **curated** to restrict the list to reviewed releases.
+
+Open a producer's disclosure above Parameters for the exact version, dependencies, review result, digest and limits. Use **Download .nexus** for the declarative document. Obtain its locked child documents with `npm run portable -- pack ID DIRECTORY` from the matching Kits checkout. GLB export is separate. A downloaded preview carries no production approval.
+
+Scaffolded and archived records allow inspection only. Other candidates support isolated previews. Batch Forge and gallery production accept Curated and existing legacy generators. The gallery operates on the visible selection. The host checks identity, version, implementation fingerprint and stage at import. Reviewing a release leaves the implementation fingerprint unchanged.
+
+In **Developer → Kits revision**, enter a full Kits Git commit and choose **Load version** before opening a saved recipe. Use `main` to return. Keep the original commit with a saved recipe. The existing registry URL override remains available for testing a trusted local checkout. Use a clean reload when changing mutable registry sources.
+
+The existing preview host stays on Engine `e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e`. Portable execution belongs to Kits and uses Engine `e092cc47bbd3c4856f3dbf2e020685f5f8dc4de1`. Studio pins the latter only as a development dependency for its Node live-registry check. Run `npm ci --ignore-scripts`, `npm run validate` and `npm run validate:live-registry -- --registry URL`. The latter fetches and verifies the shared entry graph once and exercises each registered generator in order. Only use a trusted registry because modules execute locally.
+
 ## Boundary
 
 Studio owns **loading, inspection, viewing, snapshots, and download UX** — not factory-generation semantics. It loads the registry, derives editor surfaces from manifests, invokes generic Kit services, selects generic viewers, inspects declared phases, and downloads Kit-provided exports.

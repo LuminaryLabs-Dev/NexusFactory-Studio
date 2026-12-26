@@ -18,6 +18,7 @@
   <main class="layout forge-layout">
     <aside class="sidebar">
       <div class="panel-title forge-heading"><span>▱</span> Generators</div>
+      <label class="release-filter">Maturity<select id="release-stage"><option value="all">All stages</option><option value="production">Production + legacy</option><option value="legacy">Legacy</option></select></label>
       <nav id="library-nav" class="library-nav" aria-label="Generator categories"></nav>
       <div class="sidebar-divider"></div>
       <div class="panel-title forge-heading featured"><span>★</span> Generator library</div>
@@ -33,6 +34,11 @@
     <aside class="inspector">
       <div class="panel-title forge-heading"><span>⚒</span> Customize / Forge</div>
       <div class="inspector-head"><div class="forge-inspector-emblem" id="forge-inspector-icon" aria-hidden="true">◇</div><div><h2 id="kit-title">Select a generator</h2><span class="forge-muted">Procedural generator</span></div><button id="favorite" class="icon-button" hidden title="Favorite" aria-label="Toggle favorite">☆</button></div>
+      <details class="release-info" id="release-info" hidden>
+        <summary id="release-label"></summary>
+        <p id="release-description"></p>
+        <button type="button" id="download-producer">Download .nexus</button>
+      </details>
       <nav class="forge-tabs" aria-label="Generator workspace"><button data-forge-tab="parameters" aria-pressed="true">Parameters</button><button data-forge-tab="loadouts" aria-pressed="false">Loadouts</button><button data-forge-tab="variations" aria-pressed="false">Variations</button></nav>
       <div id="forge-parameters"><div class="panel-title section-heading">▥ Core parameters</div><div id="controls"></div><details id="advanced" class="advanced" hidden><summary>Advanced options</summary><div id="advanced-controls"></div></details></div>
       <div id="forge-list" hidden></div>
@@ -44,7 +50,9 @@
       </div>
       <section class="challenge-panel" aria-label="Generator challenge"><div class="challenge-head"><strong>◎ Generator challenge</strong><span>MISSION 01</span></div><p id="forge-challenge-name">Select a generator to begin.</p><div class="challenge-progress"><progress id="forge-challenge-bar" max="5" value="0" aria-label="Generator challenge progress"></progress><span id="forge-challenge-count">0 / 5</span></div><p class="forge-muted" id="forge-challenge-status" role="status" aria-live="polite">+25 XP per unique validated variant</p></section>
       <section id="developer-panel" class="developer-panel" hidden>
-        <div class="panel-title">Developer</div><label class="dev-field">Registry URL<input id="registry-url" /></label><button id="load-registry">Reload Registry</button>
+        <div class="panel-title">Developer</div><label class="dev-field">Kits revision<input id="release-ref" placeholder="main or full commit SHA" /></label>
+        <button id="load-release">Load version</button>
+        <label class="dev-field">Registry URL<input id="registry-url" /></label><button id="load-registry">Reload Registry</button>
         <div id="phase-inspector" class="phase-inspector" hidden><div class="panel-title">Generation phases</div><div id="phase-actions" class="phase-actions"></div><pre id="phase-state">No phase state.</pre></div><pre id="kit-meta"></pre><pre id="diagnostics">Ready.</pre>
       </section>
     </aside>

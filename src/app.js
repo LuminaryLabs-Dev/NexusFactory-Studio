@@ -1,3 +1,4 @@
+import { stages, stageOf, preview, production, selectStage, pinnedRegistry } from "./release-policy.js";
 import { createNexusHost, ENGINE_REVISION } from "./nexus-host.js";
 import { createBatchUI, artifactThumbnail } from "./batch-ui.js";
 import { createForge, decorateCard, decorateCategory } from "./forge-ui.js";
@@ -19,6 +20,32 @@ const runtime = new RuntimeHost(registry);
 const gate = createGenerationGate();
 const nexus = createNexusHost();
 const $ = (id) => document.getElementById(id);
+let catalog=[],byId=new Map();
+const filtered=()=>selectStage(catalog,$('release-stage').value);
+for(const stage of stages)$('release-stage').add(new Option(stage.replace('-',' '),stage));
+$('release-stage').addEventListener('change',()=>{selectedCategory="All"; renderNavigation();renderCatalog()});
+$('load-release').addEventListener('click',async()=>{try{elements['registry-url'].value=pinnedRegistry($('release-ref').value);await loadRegistry()}catch(e){showError(e)}});
+$('download-producer').addEventListener('click',async()=>{
+  try{
+    const id=currentManifest.id;
+    const doc=await runtime.invoke(id,'document');
+    triggerDownload(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),id+'.nexus');
+  }catch(e){showError(e)}
+});
+function showRelease(m){
+  $('release-info').hidden=!m.lifecycle;
+  $('forge-batch').disabled=!production(m);
+  if(!m.lifecycle)return;
+  $('release-label').textContent=[stageOf(m),m.version,m.metadata.family].join(' · ');
+  const affected=catalog.filter(k=>k.metadata?.dependencies?.includes(m.id)).length;
+  $('release-description').textContent=[
+    production(m)?'Available for production':preview(m)?'Preview only · Batch disabled':'Inspection only',
+    'Uses '+(m.metadata.dependencies.join(', ')||'Engine operations'),
+    affected+' direct dependents',
+    m.lifecycle.evidence?'Evidence '+m.lifecycle.evidence:'Evidence pending',
+    m.lifecycle.review, m.lifecycle.limitations
+  ].filter(Boolean).join('\n');
+}
 const elementIds = ["search","developer-toggle","library-nav","catalog","viewport","artifact-bar","kit-title","favorite","controls","advanced","advanced-controls","actions","randomize","randomize-group","reroll-seed","snapshot","export","export-format","developer-panel","registry-url","load-registry","phase-inspector","phase-actions","phase-state","kit-meta","diagnostics"];
 const elements = Object.fromEntries(elementIds.map((id) => [id, $(id)]));
 const viewerHost = new ViewerHost(elements.viewport, {
@@ -42,7 +69,7 @@ let favorites = readList(STORAGE.favorites);
 let selectionRevision = 0;
 const thumbnails = new Map();
 const forge = createForge({
-  catalog: () => registry.listKits(),
+  catalog: () => catalog,
   selectLibrary: () => { selectedCategory = "All"; elements.search.value = ""; renderNavigation(); renderCatalog(); elements.search.focus(); },
   restore: async (record) => { const available = registry.getKit(record.kitId); if (!available || (String(available.version ?? "") !== record.version || (record.fingerprint && record.fingerprint !== available.contentFingerprint))) throw new Error("Saved recipe requires its original Kit version."); await selectKit(record.kitId, record); },
   viewer: () => viewerHost.viewer
@@ -53,10 +80,10 @@ async function renderThumbnail(m,a){
   if(m.editor?.preview!=="mesh-3d")return null;
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;width:256px;height:192px;pointer-events:none';document.body.append(host);let view;try{view=new Mesh3DViewer(host);view.show(a);const blob=await view.snapshot('image/png');return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}finally{view?.dispose();host.remove();}
 }
-const batch = createBatchUI({registry,context:()=>currentManifest&&currentModel?{manifest:currentManifest,params:collectParams(),seed:currentSeed(),formats:[...currentModel.exportFormats]}:null,restore:record=>selectKit(record.kitId,record),download:triggerDownload,record:(m,a,v)=>forge.recordBatch(m,a,v),renderMeshThumbnail:renderThumbnail});
+const batch = createBatchUI({registry,context:()=>currentManifest&&currentModel&&production(currentManifest)?{manifest:currentManifest,params:collectParams(),seed:currentSeed(),formats:[...currentModel.exportFormats]}:null,restore:record=>selectKit(record.kitId,record),download:triggerDownload,record:(m,a,v)=>forge.recordBatch(m,a,v),renderMeshThumbnail:renderThumbnail});
 let galleryRevision=0;
 async function generateGallery(){
-  const token=++galleryRevision,button=$("forge-gallery"),status=$("gallery-status");button.disabled=true;let passed=0,failed=0;let entries=[];try{entries=registry.listKits();for(const m of entries){if(token!==galleryRevision)return;try{const artifact=await runtime.generate(m.id,{seed:`${m.id}:gallery`,params:{}});const validation=await runtime.validate(m.id,artifact);if(!validation.valid)throw Error('Invalid artifact');const thumb=await renderThumbnail(m,artifact);if(token!==galleryRevision)return;if(!thumb)throw Error('Preview not supported');thumbnails.set(m.id,thumb);passed++;renderCatalog();}catch{failed++;}status.textContent=`${passed}/${entries.length} previews · ${failed} unavailable`;await new Promise(r=>setTimeout(r,0));}}finally{button.disabled=false;}}
+  const token=++galleryRevision,button=$("forge-gallery"),status=$("gallery-status");button.disabled=true;let passed=0,failed=0;let entries=[];try{entries=visibleKits().map(x=>byId.get(x.id)).filter(production);for(const m of entries){if(token!==galleryRevision)return;try{const artifact=await runtime.generate(m.id,{seed:`${m.id}:gallery`,params:{}});const validation=await runtime.validate(m.id,artifact);if(!validation.valid)throw Error('Invalid artifact');const thumb=await renderThumbnail(m,artifact);if(token!==galleryRevision)return;if(!thumb)throw Error('Preview not supported');thumbnails.set(m.id,thumb);passed++;renderCatalog();}catch{failed++;}status.textContent=`${passed}/${entries.length} previews · ${failed} unavailable`;await new Promise(r=>setTimeout(r,0));}}finally{button.disabled=false;}}
 $("forge-gallery").addEventListener("click",()=>generateGallery().catch(showError));
 
 elements["registry-url"].value = new URLSearchParams(location.search).get("registry") ?? DEFAULT_REGISTRY;
@@ -65,7 +92,7 @@ function readList(key) { try { return JSON.parse(localStorage.getItem(key) ?? "[
 function saveList(key, values) { try { localStorage.setItem(key, JSON.stringify(values)); } catch {} }
 function setStatus(text, error = false) { elements["artifact-bar"].textContent = text; elements["artifact-bar"].classList.toggle("error", error); }
 function diagnostics(value) { elements.diagnostics.textContent = typeof value === "string" ? value : JSON.stringify({...value,engineRevision:ENGINE_REVISION,enginePreview:nexus.active}, null, 2); }
-function uniqueExisting(ids) { const existing = new Set(registry.listKits().map((kit) => kit.id)); return ids.filter((id, index) => existing.has(id) && ids.indexOf(id) === index); }
+function uniqueExisting(ids) { const existing = byId; return ids.filter((id, index) => existing.has(id) && ids.indexOf(id) === index); }
 function supports(service) { return currentManifest?.services?.includes(service) === true; }
 function phaseOrder() { return Array.isArray(currentManifest?.metadata?.phaseOrder) ? currentManifest.metadata.phaseOrder : []; }
 function now() { return globalThis.performance?.now?.() ?? Date.now(); }
@@ -80,22 +107,25 @@ function navButton(label, category, count) {
   node.append(text, badge); decorateCategory(node, category); node.addEventListener("click", () => { selectedCategory = category; elements.search.value = ""; renderNavigation(); renderCatalog(); }); return node;
 }
 function renderNavigation() {
-  const kits = registry.listKits(); const fragment = document.createDocumentFragment();
-  fragment.append(navButton("All", "All", kits.length)); fragment.append(navButton("Recent", "Recent", uniqueExisting(recent).length)); fragment.append(navButton("Favorites", "Favorites", uniqueExisting(favorites).length));
+  const kits = filtered(); const visible=new Set(kits.map(k=>k.id)); const fragment = document.createDocumentFragment();
+  fragment.append(navButton("All", "All", kits.length)); fragment.append(navButton("Recent", "Recent", uniqueExisting(recent).filter(id=>visible.has(id)).length)); fragment.append(navButton("Favorites", "Favorites", uniqueExisting(favorites).filter(id=>visible.has(id)).length));
   for (const category of listCategories(kits)) fragment.append(navButton(category, category, kits.filter((kit) => categoryForKit(kit) === category).length));
   elements["library-nav"].replaceChildren(fragment);
 }
 function visibleKits() {
-  const kits = registry.listKits(); const query = elements.search.value;
+  const kits = filtered(); const query = elements.search.value;
   if (query.trim()) return buildCatalog(kits, query, "All");
-  if (selectedCategory === "Recent") { const order = uniqueExisting(recent); return order.map((id) => buildCatalog(kits).find((entry) => entry.id === id)).filter(Boolean); }
-  if (selectedCategory === "Favorites") { const order = uniqueExisting(favorites); return order.map((id) => buildCatalog(kits).find((entry) => entry.id === id)).filter(Boolean); }
+  if (selectedCategory === "Recent" || selectedCategory === "Favorites") {
+    const order = uniqueExisting(selectedCategory === "Recent" ? recent : favorites);
+    const available = new Map(buildCatalog(kits).map(entry=>[entry.id,entry]));
+    return order.map(id=>available.get(id)).filter(Boolean);
+  }
   return buildCatalog(kits, "", selectedCategory);
 }
 function renderCatalog() {
   const entries = visibleKits(); const fragment = document.createDocumentFragment();
   if (!entries.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.style.position = "static"; empty.style.padding = "22px 4px"; empty.textContent = elements.search.value ? "No generators found." : "Nothing here yet."; fragment.append(empty); }
-  for (const entry of entries) { const item = document.createElement("button"); item.className = `generator-card${currentManifest?.id === entry.id ? " active" : ""}`; const title = document.createElement("strong"); title.textContent = entry.title; const meta = document.createElement("span"); meta.textContent = entry.category; item.append(title, meta); decorateCard(item, entry.category); if(thumbnails.has(entry.id)){const img=document.createElement("img");img.className="kit-thumbnail";img.src=thumbnails.get(entry.id);img.alt="Generated preview";item.replaceChild(img,item.firstChild);} item.addEventListener("click", () => selectKit(entry.id)); fragment.append(item); }
+  for (const entry of entries) { const item = document.createElement("button"); item.className = `generator-card${currentManifest?.id === entry.id ? " active" : ""}`; const title = document.createElement("strong"); title.textContent = entry.title; const meta = document.createElement("span"); meta.textContent = entry.category+" · "+stageOf(byId.get(entry.id)); item.append(title, meta); decorateCard(item, entry.category); if(thumbnails.has(entry.id)){const img=document.createElement("img");img.className="kit-thumbnail";img.src=thumbnails.get(entry.id);img.alt="Generated preview";item.replaceChild(img,item.firstChild);} item.addEventListener("click", () => selectKit(entry.id)); fragment.append(item); }
   elements.catalog.replaceChildren(fragment);
 }
 
@@ -154,7 +184,15 @@ async function selectKit(id, recipe = null) {
     if (selection !== selectionRevision) return;
     gate.invalidate(); clearTimeout(generateTimer);
     if (recipe && (String(described.version ?? "") !== recipe.version || (recipe.fingerprint && recipe.fingerprint !== described.contentFingerprint))) throw new Error("Saved recipe requires its original Kit version.");
-    currentManifest = described; currentArtifact = null; currentPhaseState = null; touchRecent(id); renderNavigation(); renderCatalog(); renderInspector(described); forge.select(described);
+    currentManifest = described; currentArtifact = null; currentPhaseState = null; touchRecent(id); renderNavigation(); renderCatalog(); renderInspector(described); forge.select(described); showRelease(described);
+    if(!preview(described)){
+      elements.actions.hidden=true;
+      for(const field of controls.values())field.disabled=true;
+      await nexus.clear();
+      if(selection!==selectionRevision)return;
+      viewerHost.dispose(); elements.viewport.replaceChildren();
+      setStatus("Inspection only · "+stageOf(described));return;
+    }
     if (recipe) { applyParams(recipe.params); if (controls.has("seed")) controls.get("seed").value = recipe.seed; }
     diagnostics({ selected: id }); await generate();
   } catch (error) { if (selection === selectionRevision) showError(error); if (recipe) throw error; }
@@ -164,7 +202,7 @@ async function showArtifact(artifact,token=gate.begin()) { const manifest=curren
   const kitId=currentManifest?.id;try{const thumb=artifactThumbnail(artifact);if(thumb&&kitId){thumbnails.set(kitId,thumb);renderCatalog();}else if(kitId&&currentModel.preview==="mesh-3d"){const blob=await viewerHost.snapshot("image/png");if(currentArtifact!==artifact)return;const reader=new FileReader();reader.onload=()=>{if(currentArtifact===artifact){thumbnails.set(kitId,reader.result);renderCatalog();}};reader.readAsDataURL(blob);}}catch{} return true; }
 
 async function generate() {
-  if (!currentManifest) return;
+  if (!currentManifest||!preview(currentManifest)) return;
   if (generating) { pendingGenerate = true; gate.invalidate(); return; }
   generating = true; const token = gate.begin(); const kitId = currentManifest.id; const seed = currentSeed(); const params = collectParams(); const started = now(); setStatus("Generating…");
   try {
@@ -223,7 +261,7 @@ async function runDebugThrough(targetPhase) {
 }
 
 async function loadRegistry() {
-  batch.cancel(); ++galleryRevision; thumbnails.clear(); ++selectionRevision; gate.invalidate(); await nexus.clear();viewerHost.dispose(); forge.select(null); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); forge.refresh(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent)[0] ?? snapshot.kits[0]?.id; if (first) await selectKit(first);
+  batch.cancel(); ++galleryRevision; thumbnails.clear(); ++selectionRevision; gate.invalidate(); await nexus.clear();viewerHost.dispose(); forge.select(null); elements.viewport.replaceChildren(); const url = elements["registry-url"].value.trim(); setStatus("Loading generator library…"); const snapshot = await registry.load(url); catalog=snapshot.kits;byId=new Map(catalog.map(m=>[m.id,m])); currentManifest = null; currentArtifact = null; currentPhaseState = null; recent = uniqueExisting(recent); favorites = uniqueExisting(favorites); renderNavigation(); renderCatalog(); forge.refresh(); setStatus(`${snapshot.kits.length} generators ready.`); diagnostics({ registry: snapshot.integrity, domains: snapshot.domains.length, kits: snapshot.kits.length }); const first = uniqueExisting(recent).find(id=>production(byId.get(id))) ?? catalog.find(m=>!m.lifecycle)?.id ?? catalog.find(production)?.id ?? catalog[0]?.id; if (first) await selectKit(first);
 }
 function toggleDeveloper() { const active = !document.body.classList.contains("developer"); document.body.classList.toggle("developer", active); elements["developer-toggle"].setAttribute("aria-pressed", String(active)); elements["developer-panel"].hidden = !active; }
 function showError(error) { setStatus(error.message, true); diagnostics({ error: error.message, stack: error.stack }); }

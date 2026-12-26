@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { preview,verifyPortable } from "../src/release-policy.js";
 import { dirname, join, normalize, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -222,19 +222,27 @@ console.log(`Live registry: ${registryUrl}`);
 console.log(`Integrity: ${snapshot.integrity}`);
 console.log(`Validating ${snapshot.kits.length} kits sequentially.`);
 
-const scratch = await mkdtemp(join(tmpdir(), "nexusfactory-live-registry-"));
+const scratch = await mkdtemp(join(process.cwd(), "nexusfactory-live-registry-"));
 const results = [];
+const graphs = new Map();
 try {
   for (const [index, manifest] of snapshot.kits.entries()) {
     console.log(`[${index + 1}/${snapshot.kits.length}] ${manifest.id}`);
-    const localRoot = join(scratch, `${String(index + 1).padStart(2, "0")}-${manifest.id}`);
+    const localRoot = manifest.lifecycle ? join(scratch,"portable") : join(scratch, `${String(index + 1).padStart(2, "0")}-${manifest.id}`);
     await mkdir(localRoot, { recursive: true });
     await writeFile(join(localRoot, "package.json"), '{"type":"module"}\n', "utf8");
     const entryUrl = new URL(manifest.source?.module, sourceRootUrl);
-    const modules = await downloadModuleGraph(entryUrl, localRoot, manifest.id);
+    const modules = graphs.get(localRoot) ?? await downloadModuleGraph(entryUrl, localRoot, manifest.id);
+    graphs.set(localRoot,modules);
     const entryPath = join(localRoot, relativeSourcePath(entryUrl));
     const imported = await import(`${pathToFileURL(entryPath).href}?run=${cacheToken}`);
     const kit = imported[manifest.source?.exportName ?? "kit"] ?? imported.default;
+    verifyPortable(manifest,kit);
+    if(!preview(manifest)){
+      assert((await kit.services.describe()).id===manifest.id,"Inspection identity mismatch");
+      results.push({id:manifest.id,inspectionOnly:true});
+      continue;
+    }
     const result = await validateKit(manifest, kit, modules);
     results.push(result);
     console.log(`    passed ${result.services.length} services; ${result.export.format} export ${result.export.bytes} bytes`);

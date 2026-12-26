@@ -1,3 +1,4 @@
+import {preview} from "./release-policy.js";
 export class RuntimeHost {
   constructor(registryHost) {
     if (!registryHost?.loadKit) throw new TypeError("RuntimeHost requires a RegistryHost.");
@@ -6,6 +7,7 @@ export class RuntimeHost {
 
   async invoke(kitId, service, ...args) {
     const kit = await this.registry.loadKit(kitId);
+    if(kit.manifest && !preview(kit.manifest) && !["describe","document","dependencies"].includes(service))throw Error("Inspect only: "+kitId);
     const fn = kit.services?.[service] ?? kit?.[service];
     if (typeof fn !== "function") throw new RangeError(`Kit ${kitId} does not provide service ${service}.`);
     return fn(...args);

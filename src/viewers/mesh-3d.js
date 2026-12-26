@@ -95,7 +95,7 @@ export class Mesh3DViewer {
       this.elevation = Math.max(-1.25, Math.min(1.25, this.drag.elevation + (event.clientY - this.drag.y) * 0.008));
     };
     this.handlers.pointerup = () => { this.drag = null; };
-    this.handlers.wheel = (event) => { event.preventDefault(); this.distance = Math.max(1.5, Math.min(40, this.distance * Math.exp(event.deltaY * 0.001))); };
+    this.handlers.wheel = (event) => { event.preventDefault(); this.distance = Math.max(Math.min(1.5,(this.frameState?.distance??8)/3), Math.min(40, this.distance * Math.exp(event.deltaY * 0.001))); };
     canvas.addEventListener("pointerdown", this.handlers.pointerdown);
     canvas.addEventListener("pointermove", this.handlers.pointermove);
     canvas.addEventListener("pointerup", this.handlers.pointerup);
@@ -148,9 +148,9 @@ export class Mesh3DViewer {
       box.getCenter(this.target);
       const sphere = box.getBoundingSphere(new THREE.Sphere());
       const framing = Number(hints.camera?.framing ?? 1);
-      this.distance = Math.max(2.5, sphere.radius * 2.7 * (Number.isFinite(framing) ? framing : 1));
+      this.distance = Math.max(artifact.metadata?.producer ? 0.035 : 2.5, sphere.radius * 2.7 * (Number.isFinite(framing) ? framing : 1));
       const size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
-      const radius=Math.max(0.15, Math.hypot(size.x,size.z)*0.59);
+      const radius=Math.max(artifact.metadata?.producer ? 0.005 : 0.15, Math.hypot(size.x,size.z)*0.59);
       const top=box.min.y-Math.max(0.005,sphere.radius*0.005);
       this.stage.position.set(center.x,top,center.z); this.stage.scale.setScalar(radius);
       this.stage.visible=this.stageAllowed&&this.stageEnabled;

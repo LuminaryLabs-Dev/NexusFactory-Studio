@@ -1,3 +1,4 @@
+import {verifyPortable} from "./release-policy.js";
 const REGISTRY_SCHEMA = "nexusfactory.registry/1";
 
 function clone(value) { return structuredClone(value); }
@@ -52,6 +53,8 @@ export class RegistryHost {
   loadSnapshot(snapshot, registryUrl = "file:///registry.json") {
     this.snapshotValue = clone(assertSnapshot(snapshot));
     this.registryUrl = String(registryUrl);
+    this.byId = new Map(this.snapshotValue.kits.map(m=>[m.id,m]));
+    if(this.byId.size!==snapshot.kits.length)throw Error("Duplicate kit identity");
     this.moduleNonce = this.nonceFactory();
     this.moduleCache.clear();
     return this.snapshot();
@@ -62,14 +65,14 @@ export class RegistryHost {
     return clone(this.snapshotValue);
   }
 
-  listDomains() { return this.snapshot().domains; }
-  listKits() { return this.snapshot().kits; }
-  getKit(id) { return this.listKits().find((kit) => kit.id === String(id)) ?? null; }
+  listDomains() { return clone(this.snapshotValue.domains); }
+  listKits() { return clone(this.snapshotValue.kits); }
+  getKit(id) { return clone(this.byId?.get(String(id)) ?? null); }
   getDomainByPath(path) { return this.listDomains().find((domain) => domain.domainPath === String(path)) ?? null; }
 
   kitsForDomain(domainPath, { includeChildren = false } = {}) {
     const path = String(domainPath);
-    return this.listKits().filter((kit) => includeChildren ? (kit.domainPath === path || kit.domainPath.startsWith(`${path}:`)) : kit.domainPath === path);
+    return clone(this.snapshotValue.kits.filter((kit) => includeChildren ? (kit.domainPath === path || kit.domainPath.startsWith(`${path}:`)) : kit.domainPath === path));
   }
 
   domainTree() {
@@ -91,7 +94,7 @@ export class RegistryHost {
     const modulePath = manifest?.source?.module;
     if (!modulePath) throw new TypeError(`Kit ${manifest?.id ?? "unknown"} does not declare source.module.`);
     const url = new URL(modulePath, this.registryUrl);
-    if (manifest.contentFingerprint) url.searchParams.set("v", manifest.contentFingerprint);
+    if (manifest.contentFingerprint && !manifest.lifecycle) url.searchParams.set("v", manifest.contentFingerprint);
     url.searchParams.set("load", this.moduleNonce);
     return url.href;
   }
@@ -106,6 +109,8 @@ export class RegistryHost {
     const kit = module[exportName] ?? module.default;
     if (!kit?.services) throw new TypeError(`Kit module ${url} does not expose ${exportName}.services.`);
     if (kit.manifest?.id && kit.manifest.id !== manifest.id) throw new TypeError(`Kit manifest mismatch: registry=${manifest.id}, module=${kit.manifest.id}`);
+    verifyPortable(manifest,kit);
+    if(this.resolveModuleUrl(manifest)!==url)throw Error("Registry changed during load");
     this.moduleCache.set(manifest.id, kit);
     return kit;
   }
