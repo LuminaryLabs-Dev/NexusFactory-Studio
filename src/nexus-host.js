@@ -9,7 +9,7 @@ import {createWorldDomain} from 'nexusengine/domains/world/runtime';
 import {createSceneKit} from 'nexusengine/domains/world/scene';
 import {createAuthoringDomainContractKit} from 'nexusengine/domains/authoring/contract';
 import {createAuthoringProjectDocumentKit} from 'nexusengine/domains/authoring/project';
-export const ENGINE_REVISION='e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e';
+export const ENGINE_REVISION='e092cc47bbd3c4856f3dbf2e020685f5f8dc4de1';
 const hash=/^sha256:[a-f0-9]{64}$/i;
 export function createNexusHost(){
  const engine=createEngine({kits:[createSpatialKit(),createAssetRegistryKit(),createObjectRegistryKit(),createPresentationKit(),createWorldDomain({childDomains:false}),createSceneKit({scenes:[{id:'factory-preview',kind:'procedural'}]}),createAuthoringDomainContractKit(),createAuthoringProjectDocumentKit({projectId:'factory-studio',maxHistory:32,maxReceipts:null})]});

@@ -12,7 +12,7 @@ Scaffolded and archived records allow inspection only. Other candidates support 
 
 In **Developer → Kits revision**, enter a full Kits Git commit and choose **Load version** before opening a saved recipe. Use `main` to return. Keep the original commit with a saved recipe. The existing registry URL override remains available for testing a trusted local checkout. Use a clean reload when changing mutable registry sources.
 
-The existing preview host stays on Engine `e26a7bc19cd8b91834ac7373fcd0fe6c1c27898e`. Portable execution belongs to Kits and uses Engine `e092cc47bbd3c4856f3dbf2e020685f5f8dc4de1`. Studio pins the latter only as a development dependency for its Node live-registry check. Run `npm ci --ignore-scripts`, `npm run validate` and `npm run validate:live-registry -- --registry URL`. The latter fetches and verifies the shared entry graph once and exercises each registered generator in order. Only use a trusted registry because modules execute locally.
+Creator Hub and Factory Lab bundle the same Engine revision as portable execution in Kits, `e092cc47bbd3c4856f3dbf2e020685f5f8dc4de1`. The local server and Pages build use `scripts/bundle-studio.mjs` to serve preview, factory and Three.js modules from the same site. Only the matching factory URL is remapped. Other Engine pins keep their original resolution. The catalog and implementations still load from the selected Kits registry. Run `npm ci --ignore-scripts`, `npm run validate` and `npm run validate:live-registry -- --registry URL`. The latter fetches and verifies the shared entry graph once and exercises each registered generator in order. Only use a trusted registry because modules execute locally.
 
 ## Boundary
 
@@ -49,13 +49,14 @@ Registry fetches and dynamic module imports are cache-busted. Developer mode can
 ## Run
 
 ```bash
+npm ci
 npm run validate
 npm run serve
 ```
 
 Open `http://localhost:4173`.
 
-The 3D preview uses Three.js `0.165.0`. The image preview preserves nearest-neighbor rendering for pixel-art artifacts.
+The 3D preview uses Three.js `0.180.0`. The image preview preserves nearest-neighbor rendering for pixel-art artifacts.
 
 ## Validate the live Kit channel
 
